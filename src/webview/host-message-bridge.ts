@@ -59,3 +59,11 @@ export function requestSetLiveWatching(watching: boolean): void {
 export function requestResetLiveFeed(): void {
   postToHost({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetLiveFeed });
 }
+
+export function requestLaunchSkill(skillName: string): void {
+  postToHost({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill, skillName });
+}
+
+export function requestSetSkillMessage(skillName: string, message: string): void {
+  postToHost({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage, skillName, message });
+}
