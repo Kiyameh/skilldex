@@ -21,6 +21,7 @@ import {
   type WebviewSetSkillMessageMessage,
   type WebviewToHostMessage,
   type WebviewToggleEnabledMessage,
+  USER_GLOBAL_CATALOG_ORIGIN_ID,
   type WorkspaceFolderSnapshotEntry,
 } from "./messages.js";
 
@@ -118,7 +119,10 @@ function isHostWorkspaceFoldersMessage(
   if (value["type"] !== HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders) return false;
   if (!Array.isArray(value["folders"]) || !value["folders"].every(isWorkspaceFolderSnapshotEntry))
     return false;
-  return typeof value["selectedId"] === "string" || value["selectedId"] === null;
+  const lastFolder = value["folders"][value["folders"].length - 1];
+  if (lastFolder === undefined || lastFolder.id !== USER_GLOBAL_CATALOG_ORIGIN_ID) return false;
+  if (typeof value["selectedId"] !== "string") return false;
+  return value["folders"].some((folder) => folder.id === value["selectedId"]);
 }
 
 function isWebviewSelectWorkspaceFolderMessage(

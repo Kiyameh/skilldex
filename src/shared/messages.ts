@@ -82,6 +82,9 @@ export type HostSettingsMessage = {
   showLiveArea: boolean;
 };
 
+export const USER_GLOBAL_CATALOG_ORIGIN_ID = "skilldex:user-global";
+export const USER_GLOBAL_CATALOG_ORIGIN_NAME = "Globales (usuario)";
+
 export type WorkspaceFolderSnapshotEntry = {
   id: string;
   name: string;
@@ -90,14 +93,26 @@ export type WorkspaceFolderSnapshotEntry = {
 
 export type WorkspaceFolderSnapshot = {
   folders: WorkspaceFolderSnapshotEntry[];
-  selectedId: string | null;
+  selectedId: string;
 };
 
 export type HostWorkspaceFoldersMessage = {
   type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["workspaceFolders"];
   folders: WorkspaceFolderSnapshotEntry[];
-  selectedId: string | null;
+  selectedId: string;
 };
+
+export function isUserGlobalCatalogOriginId(id: string): boolean {
+  return id === USER_GLOBAL_CATALOG_ORIGIN_ID;
+}
+
+export function userGlobalCatalogOriginEntry(homePath: string): WorkspaceFolderSnapshotEntry {
+  return {
+    id: USER_GLOBAL_CATALOG_ORIGIN_ID,
+    name: USER_GLOBAL_CATALOG_ORIGIN_NAME,
+    path: homePath,
+  };
+}
 
 export type LiveFeedChip = {
   id: string;
