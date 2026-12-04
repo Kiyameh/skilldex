@@ -110,57 +110,74 @@ The Host SHALL send a settings snapshot when the dashboard Webview session start
 - **WHEN** a `skilldex` configuration value changes while the dashboard Webview session is active
 - **THEN** the Host MUST send a new settings snapshot with the effective values
 
+### Requirement: Snapshot includes the user global origin
+The catalog-origin snapshot SHALL append Globales after the open workspace folders. That entry's `id` MUST be `skilldex:user-global`, `name` MUST be `Globales (usuario)`, and `path` MUST be the user home directory. When no workspace folder is open, `folders` MUST contain only that entry and `selectedId` MUST be `skilldex:user-global`.
+
+#### Scenario: Globales is always present
+- **WHEN** the Host sends the snapshot
+- **THEN** the last entry MUST have `id` `skilldex:user-global`
+- **AND** its `name` MUST be `Globales (usuario)`
+
+#### Scenario: No workspace folder still has Globales
+- **WHEN** no workspace folder is open
+- **THEN** `folders` MUST contain only Globales
+- **AND** `selectedId` MUST be `skilldex:user-global`
+
 ### Requirement: Workspace folder snapshot message
-The shared contract SHALL define a Host→Webview message whose discriminant identifies a workspace-folder snapshot. The payload MUST be `folders`, an array of `{ id: string, name: string, path: string }` in workspace order, and `selectedId`, a string equal to one folder `id` or `null` when there are no folders. `id` MUST be the folder URI. `name` MUST be the workspace folder name. `path` MUST be the folder filesystem path. The use of `any` for this payload is forbidden.
+The shared contract SHALL define a Host→Webview message whose discriminant identifies a workspace-folder snapshot. The payload MUST be `folders`, an array of `{ id: string, name: string, path: string }`, and `selectedId`, a string equal to one entry `id`. Workspace folder fields MUST keep URI, name, and filesystem path. `selectedId` MUST NOT be `null`. The use of `any` for this payload is forbidden.
 
 #### Scenario: Snapshot fields are typed
-- **WHEN** the Host sends the open workspace folders
+- **WHEN** the Host sends the catalog origins
 - **THEN** the message MUST be the workspace-folder snapshot defined by the shared contract
 - **AND** each folder MUST include `id`, `name`, and `path` as strings
-- **AND** `selectedId` MUST be the `id` of one of those folders or `null`
+- **AND** `selectedId` MUST be the `id` of one of those folders
 
 ### Requirement: Select workspace folder message
-The shared contract SHALL define a Webview→Host message that asks the Host to select a workspace folder. The payload MUST be the folder `id` string. The message MUST NOT carry catalog items.
+The shared contract SHALL define a Webview→Host message that asks the Host to select a catalog origin. The payload MUST be the origin `id` string, which MAY be a workspace folder URI or `skilldex:user-global`. The message MUST NOT carry catalog items.
 
 #### Scenario: Select request is typed
-- **WHEN** the Webview asks to analyze another workspace folder
+- **WHEN** the Webview asks to analyze another catalog origin
 - **THEN** it MUST send the select-workspace-folder message defined by the shared contract
-- **AND** the message MUST include that folder `id`
+- **AND** the message MUST include that origin `id`
 - **AND** the message MUST NOT include skills or rules
 
 ### Requirement: Host pushes a workspace folder snapshot
-The Host SHALL send a workspace-folder snapshot when the dashboard Webview session starts, when the set of open workspace folders changes, and when the selected folder changes. On session start, `selectedId` MUST be the last selection stored for that window when that folder is still open; otherwise it MUST be the first open folder, or `null` when none are open. An `id` that is not in `folders` MUST NOT change `selectedId` and MUST NOT replace the catalog.
+The Host SHALL send a workspace-folder snapshot when the dashboard Webview session starts, when the set of open workspace folders changes, and when the selected origin changes. On session start, `selectedId` MUST be the last selection stored for that window when that origin is still in `folders`; otherwise it MUST be the first open workspace folder, or `skilldex:user-global` when none are open. An `id` that is not in `folders` MUST NOT change `selectedId` and MUST NOT replace the catalog.
 
 #### Scenario: Snapshot when the session starts
 - **WHEN** the dashboard Webview session starts
-- **THEN** the Host MUST send a workspace-folder snapshot for the open workspace folders
+- **THEN** the Host MUST send a workspace-folder snapshot that includes the open workspace folders and Globales
 
 #### Scenario: Stored selection is restored
-- **WHEN** the session starts, a previous selection was stored for that window, and that folder is still open
-- **THEN** `selectedId` MUST be that folder's `id`
+- **WHEN** the session starts, a previous selection was stored for that window, and that origin is still in `folders`
+- **THEN** `selectedId` MUST be that origin's `id`
 
 #### Scenario: Missing stored selection uses the first folder
-- **WHEN** the session starts, there is no stored selection that still matches an open folder, and at least one folder is open
+- **WHEN** the session starts, there is no stored selection that still matches an origin in `folders`, and at least one workspace folder is open
 - **THEN** `selectedId` MUST be the `id` of the first workspace folder
 
 #### Scenario: No folder sends a null selection
 - **WHEN** the session starts and no workspace folder is open
-- **THEN** `folders` MUST be empty
-- **AND** `selectedId` MUST be `null`
+- **THEN** `folders` MUST contain only Globales
+- **AND** `selectedId` MUST be `skilldex:user-global`
 
 #### Scenario: Adding a folder keeps the current selection
-- **WHEN** a workspace folder is added and the current selection is still open
-- **THEN** the Host MUST send a new snapshot that includes the added folder
-- **AND** `selectedId` MUST stay the current folder's `id`
+- **WHEN** a workspace folder is added and the current selection is still in `folders`
+- **THEN** the Host MUST send a new snapshot that includes the added folder and Globales
+- **AND** `selectedId` MUST stay the current origin's `id`
 
 #### Scenario: Removing the selected folder falls back to the first
-- **WHEN** the selected folder is removed and at least one other folder remains open
-- **THEN** the Host MUST send a snapshot whose `selectedId` is the `id` of the first remaining folder
+- **WHEN** the selected workspace folder is removed and at least one other workspace folder remains open
+- **THEN** the Host MUST send a snapshot whose `selectedId` is the `id` of the first remaining workspace folder
 
 #### Scenario: Unknown id does not switch the catalog
-- **WHEN** the Webview sends a select request whose `id` is not one of the open folders
+- **WHEN** the Webview sends a select request whose `id` is not one of the snapshot entries
 - **THEN** the Host MUST keep the current `selectedId`
-- **AND** the Host MUST NOT replace the catalog with items from another folder
+- **AND** the Host MUST NOT replace the catalog with items from another origin
+
+#### Scenario: Stored Globales is restored
+- **WHEN** the session starts and the stored selection is `skilldex:user-global`
+- **THEN** `selectedId` MUST be `skilldex:user-global`
 
 ### Requirement: Live feed snapshot message
 El contrato compartido SHALL definir un mensaje Host→Webview cuyo discriminante identifique la instantánea del feed Live. El payload MUST ser `watching` (boolean) y `chips`, un array ordenado del más reciente al más antiguo. Cada chip MUST ser `{ id: string, name: string, workspaceName: string, activatedAt: string }`. `id` MUST identificar esa activación y MUST NOT reutilizarse para otra. `name` MUST ser el texto visible del chip. `workspaceName` MUST ser el nombre de la carpeta de trabajo, sin la ruta. `activatedAt` MUST ser el instante de esa activación en ISO 8601. El uso de `any` en este payload está prohibido. El mensaje MUST NOT incluir el cuerpo de la skill ni la ruta del fichero.

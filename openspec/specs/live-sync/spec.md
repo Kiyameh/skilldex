@@ -38,8 +38,19 @@ Watchers SHALL be disposed when the extension deactivates or the panel lifecycle
 - **WHEN** the extension deactivates
 - **THEN** registered FileSystemWatchers MUST be disposed
 
+### Requirement: Watchers follow Globales
+When the selected origin is Globales, the Host SHALL watch the user home `.cursor/rules/` and `.cursor/skills/` only. A change under those trees MUST refresh the home catalog. A change under an open workspace folder MUST NOT change the Globales catalog.
+
+#### Scenario: An edit under Globales refreshes that catalog
+- **WHEN** Globales is selected and a watched skill or rule file under the user home `.cursor/` changes
+- **THEN** the Host MUST push a catalog discovered from the user home
+
+#### Scenario: A home edit is ignored while a workspace origin is selected
+- **WHEN** a workspace folder is selected and a file under the user home `.cursor/skills/` changes
+- **THEN** the catalog shown for that workspace folder MUST NOT change because of that event
+
 ### Requirement: Watchers follow the selected workspace folder
-The Host SHALL watch `.cursor/rules/` and `.cursor/skills/` of the selected workspace folder only. When the selection changes, the Host MUST stop applying filesystem events from the previous folder and MUST watch the newly selected folder. A create, change, or delete under another open workspace folder MUST NOT change the catalog shown for the selected folder.
+The Host SHALL watch `.cursor/rules/` and `.cursor/skills/` of the selected origin only. When the selection changes, the Host MUST stop applying filesystem events from the previous origin and MUST watch the newly selected origin. A create, change, or delete under another open workspace folder MUST NOT change the catalog shown for the selected origin.
 
 #### Scenario: An edit in the selected folder refreshes that catalog
 - **WHEN** a watched skill or rule file under the selected folder changes

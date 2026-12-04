@@ -34,8 +34,16 @@ When the Webview requests it, the extension SHALL open the editor Settings UI fi
 - **WHEN** the Webview sends the open-settings request
 - **THEN** the native Settings UI MUST open with the query `@ext:andoni.skilldex`
 
+### Requirement: Globales ignores the AI tool directory setting
+When the selected origin is Globales, the Host SHALL discover, watch, toggle, and open files under the user home `.cursor/` regardless of `skilldex.ai-tool-directory`. Changing that setting MUST NOT retarget Globales away from `.cursor`.
+
+#### Scenario: Globales ignores the workspace tool directory
+- **WHEN** Globales is selected, the setting is `.agents`, the home contains `.cursor/skills/personal/SKILL.md`, and the home `.agents/skills/` is empty
+- **THEN** the catalog MUST include the `.cursor` home skill
+- **AND** the Host MUST NOT scan `.agents` under the home because of that setting
+
 ### Requirement: AI tool directory setting
-The extension SHALL contribute `skilldex.ai-tool-directory` as a string setting with default `.cursor` and scope `window`. The value MUST be a directory relative to the selected workspace folder. Rules and skills MUST be discovered, watched, toggled, and opened under that directory. An empty value, an absolute path, or a path that contains `..` MUST be treated as `.cursor`. Changing the setting MUST retarget the watchers to the new directory.
+The extension SHALL contribute `skilldex.ai-tool-directory` as a string setting with default `.cursor` and scope `window`. When the selected origin is a workspace folder, the value MUST be a directory relative to that folder. Rules and skills MUST be discovered, watched, toggled, and opened under that directory. An empty value, an absolute path, or a path that contains `..` MUST be treated as `.cursor`. Changing the setting MUST retarget the watchers when the origin is a workspace folder.
 
 #### Scenario: Default directory is .cursor
 - **WHEN** `skilldex.ai-tool-directory` has no user or workspace value
