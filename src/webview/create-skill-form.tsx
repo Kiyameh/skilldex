@@ -2,10 +2,10 @@ import { useState } from "react";
 import type { CreateCatalogItemInvocation } from "../shared/index.js";
 import { AutogrowTextarea } from "./autogrow-textarea";
 import {
+  CreationFormActions,
   CreationFormHeader,
   FIELD_CLASS,
   OriginInfoBox,
-  SendToChatButton,
 } from "./creation-form-chrome";
 import { EnabledToggle } from "./enabled-toggle";
 import { isKebabCaseSkillName } from "./is-kebab-case-skill-name";
@@ -85,7 +85,7 @@ export function CreateSkillForm({ originSentence, onClose, onSubmit }: CreateSki
         {DESCRIPTION_LABEL}
         <AutogrowTextarea value={description} className={FIELD_CLASS} onChange={setDescription} />
       </label>
-      <SendToChatButton disabled={!canSubmit} />
+      <CreationFormActions submitDisabled={!canSubmit} onCancel={onClose} />
     </form>
   );
 }

@@ -2,10 +2,10 @@ import { useState } from "react";
 import { NEW_RULE_FILE_TOKEN, type CatalogItem } from "../shared/index.js";
 import { AutogrowTextarea } from "./autogrow-textarea";
 import {
+  CreationFormActions,
   CreationFormHeader,
   FIELD_CLASS,
   OriginInfoBox,
-  SendToChatButton,
 } from "./creation-form-chrome";
 
 interface CreateRuleFormProps {
@@ -97,7 +97,7 @@ export function CreateRuleForm({ originSentence, rules, onClose, onSubmit }: Cre
         {DESCRIPTION_LABEL}
         <AutogrowTextarea value={description} className={FIELD_CLASS} onChange={setDescription} />
       </label>
-      <SendToChatButton disabled={!canSubmit} />
+      <CreationFormActions submitDisabled={!canSubmit} onCancel={onClose} />
     </form>
   );
 }

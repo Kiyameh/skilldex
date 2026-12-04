@@ -3,6 +3,7 @@ import {
   WEBVIEW_TO_HOST_MESSAGE_TYPES,
   isHostToWebviewMessage,
   type HostToWebviewMessage,
+  type CatalogItemKind,
   type WebviewCreateCatalogItemMessage,
   type WebviewToHostMessage,
 } from "../shared/index.js";
@@ -71,4 +72,12 @@ export function requestSetSkillMessage(skillName: string, message: string): void
 
 export function requestCreateCatalogItem(message: WebviewCreateCatalogItemMessage): void {
   postToHost(message);
+}
+
+export function requestOpenCreationWizard(kind: CatalogItemKind): void {
+  postToHost({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard, kind });
+}
+
+export function requestResetCreationWizard(kind: CatalogItemKind): void {
+  postToHost({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard, kind });
 }

@@ -6,6 +6,7 @@ import { ChevronDownIcon } from "./chevron-down-icon";
 import { ConnectionBadge } from "./connection-badge";
 import { CreateRuleForm } from "./create-rule-form";
 import { CreateSkillForm } from "./create-skill-form";
+import { CreationTemplateNotice } from "./creation-template-notice";
 import {
   ruleCreationOriginSentence,
   skillCreationOriginSentence,
@@ -18,6 +19,7 @@ import { SkillDexLogo } from "./skilldex-logo";
 import { useCatalog } from "./use-catalog";
 import { useHostHandshake } from "./use-host-handshake";
 import { useCreateCatalogItem } from "./use-create-catalog-item";
+import { useCreationWizard } from "./use-creation-wizard";
 import { useLaunchSkill } from "./use-launch-skill";
 import { useLiveFeed } from "./use-live-feed";
 import { useSkilldexSettings } from "./use-skilldex-settings";
@@ -45,6 +47,7 @@ export function App() {
   const skillMessages = useSkillMessages();
   const { launchError, launchSkill } = useLaunchSkill();
   const { createError, createCatalogItem } = useCreateCatalogItem();
+  const { wizardError, openCreationWizard, resetCreationWizard } = useCreationWizard();
   const [creationMode, setCreationMode] = useState<CreationMode | null>(null);
   const {
     catalog,
@@ -56,7 +59,7 @@ export function App() {
     openLiveActivation,
     resetForFolderChange,
   } = useCatalog(handshakeStatus);
-  const actionError = toggleError ?? openError ?? launchError ?? createError;
+  const actionError = toggleError ?? openError ?? launchError ?? createError ?? wizardError;
   const isCreating = creationMode !== null;
   const [query, setQuery] = useState("");
   const [folderListOpen, setFolderListOpen] = useState(false);
@@ -225,6 +228,13 @@ export function App() {
             onOpenLiveActivation={openLiveActivation}
           />
         )}
+        {isCreating && creationMode !== null ? (
+          <CreationTemplateNotice
+            kind={creationMode}
+            onEdit={() => openCreationWizard(creationMode)}
+            onReset={() => resetCreationWizard(creationMode)}
+          />
+        ) : null}
       </main>
     </div>
   );

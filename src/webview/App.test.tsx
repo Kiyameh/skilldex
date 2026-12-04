@@ -79,6 +79,7 @@ vi.mock("./vscode-api", () => ({
 describe("App", () => {
   afterEach(() => {
     postMessage.mockReset();
+    vi.restoreAllMocks();
   });
 
   it("shows disconnected badge by default", () => {
@@ -904,6 +905,8 @@ describe("App", () => {
 
       expect(screen.getByText("Vas a crear una skill en el repositorio skilldex")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeDisabled();
+      expect(screen.getByText("skill-creation-wizard")).toBeInTheDocument();
+      expect(screen.getByText(/para ayudarte en la creación de la skill/u)).toBeInTheDocument();
 
       fireEvent.change(screen.getByLabelText("Nombre de la skill"), {
         target: { value: "Git-Commit" },
@@ -921,6 +924,20 @@ describe("App", () => {
 
       dispatchGlobalOrigin();
       expect(screen.getByText("Vas a crear una skill global")).toBeInTheDocument();
+    });
+
+    it("does not send a create request when Cancelar is used", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+      expect(screen.queryByLabelText("Nombre de la skill")).not.toBeInTheDocument();
+      expect(postMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem }),
+      );
     });
 
     it("does not send a create request when Cerrar is used", () => {
@@ -947,6 +964,8 @@ describe("App", () => {
       expect(
         screen.getByText("Vas a crear una regla nueva en el repositorio skilldex"),
       ).toBeInTheDocument();
+      expect(screen.getByText("rule-creation-wizard")).toBeInTheDocument();
+      expect(screen.getByText(/para ayudarte en la creación de la regla/u)).toBeInTheDocument();
       const fileSelect = screen.getByLabelText("¿Dónde quieres ponerla?");
       expect(fileSelect).toHaveDisplayValue("Nuevo archivo de reglas");
       expect(within(fileSelect).getByRole("option", { name: "example-rule" })).toBeInTheDocument();
@@ -1006,6 +1025,84 @@ describe("App", () => {
         error: "command not found",
       });
       expect(screen.getByRole("alert")).toHaveTextContent("command not found");
+    });
+
+    it("posts an open wizard request from Editar skill without creating", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+      fireEvent.click(screen.getByRole("button", { name: "Editar skill" }));
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard,
+        kind: "skill",
+      });
+      expect(postMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem }),
+      );
+      expect(screen.getByLabelText("Nombre de la skill")).toBeInTheDocument();
+    });
+
+    it("posts a rule wizard open request from the rule form", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Regla" }));
+      fireEvent.click(screen.getByRole("button", { name: "Editar skill" }));
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard,
+        kind: "rule",
+      });
+    });
+
+    it("does not reset when confirmation is dismissed", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+      fireEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+      expect(postMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Atrás" }));
+
+      expect(postMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard }),
+      );
+      expect(screen.getByLabelText("Nombre de la skill")).toBeInTheDocument();
+    });
+
+    it("resets after confirmation and keeps the panel open on host error", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+      fireEvent.click(screen.getByRole("button", { name: "Restablecer" }));
+      expect(postMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard,
+        kind: "skill",
+      });
+      expect(screen.getByLabelText("Nombre de la skill")).toBeInTheDocument();
+
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+        ok: false,
+        kind: "skill",
+        error: "EACCES",
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent("EACCES");
+      expect(screen.getByLabelText("Nombre de la skill")).toBeInTheDocument();
     });
   });
 });

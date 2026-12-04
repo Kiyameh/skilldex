@@ -3,6 +3,8 @@ import { WEBVIEW_TO_HOST_MESSAGE_TYPES } from "../shared/index.js";
 import {
   requestCreateCatalogItem,
   requestLaunchSkill,
+  requestOpenCreationWizard,
+  requestResetCreationWizard,
   requestSetSkillMessage,
 } from "./host-message-bridge";
 
@@ -75,6 +77,20 @@ describe("host message bridge skill requests", () => {
       ruleFile: "__new__",
       newFileName: "tone.mdc",
       description: "Ajusta el tono",
+    });
+  });
+
+  it("posts open and reset wizard requests with kind only", () => {
+    requestOpenCreationWizard("skill");
+    requestResetCreationWizard("rule");
+
+    expect(postMessage).toHaveBeenCalledWith({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard,
+      kind: "skill",
+    });
+    expect(postMessage).toHaveBeenCalledWith({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard,
+      kind: "rule",
     });
   });
 });
