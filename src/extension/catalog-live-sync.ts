@@ -1,7 +1,8 @@
-import type { Disposable, FileSystemWatcher, Uri, WorkspaceFolder } from "vscode";
+import type { Disposable, FileSystemWatcher, Uri } from "vscode";
 import type { CatalogPayload } from "../shared/index.js";
 import { DEFAULT_AI_TOOL_DIRECTORY, rulesWatchGlob, skillsWatchGlob } from "./catalog-paths.js";
 import { discoverCatalog } from "./discover-catalog.js";
+import type { CatalogAnalysisRoot } from "./selected-workspace-folder.js";
 
 export const CATALOG_LIVE_SYNC_DEBOUNCE_MS = 250;
 
@@ -12,7 +13,7 @@ export type CreateFileSystemWatcher = (base: Uri, globPattern: string) => FileSy
 export type DiscoverCatalogFn = (workspaceRoot: string) => Promise<CatalogPayload>;
 
 export interface CatalogLiveSyncOptions {
-  getWorkspaceFolder: () => WorkspaceFolder | undefined;
+  getAnalysisRoot: () => CatalogAnalysisRoot | undefined;
   createFileSystemWatcher: CreateFileSystemWatcher;
   getAiToolDirectory?: () => string;
   discoverCatalog?: DiscoverCatalogFn;
@@ -25,11 +26,27 @@ export interface CatalogLiveSync extends Disposable {
   reattach: () => void;
 }
 
+function resolveAiToolDirectory(
+  root: CatalogAnalysisRoot,
+  getAiToolDirectory: () => string,
+): string {
+  if (root.useDefaultCursorDirectory) return DEFAULT_AI_TOOL_DIRECTORY;
+  return getAiToolDirectory();
+}
+
 export function startCatalogLiveSync(options: CatalogLiveSyncOptions): CatalogLiveSync {
-  const aiToolDirectory = (): string => options.getAiToolDirectory?.() ?? DEFAULT_AI_TOOL_DIRECTORY;
+  const configuredDirectory = (): string =>
+    options.getAiToolDirectory?.() ?? DEFAULT_AI_TOOL_DIRECTORY;
   const runDiscovery =
     options.discoverCatalog ??
-    ((workspaceRoot: string) => discoverCatalog(workspaceRoot, aiToolDirectory()));
+    ((workspaceRoot: string) => {
+      const root = options.getAnalysisRoot();
+      const directory =
+        root === undefined
+          ? configuredDirectory()
+          : resolveAiToolDirectory(root, configuredDirectory);
+      return discoverCatalog(workspaceRoot, directory);
+    });
   const debounceMs = options.debounceMs ?? CATALOG_LIVE_SYNC_DEBOUNCE_MS;
 
   const watchers: FileSystemWatcher[] = [];
@@ -48,18 +65,12 @@ export function startCatalogLiveSync(options: CatalogLiveSyncOptions): CatalogLi
   }
 
   function attachWatchers(): void {
-    const workspaceFolder = options.getWorkspaceFolder();
-    if (workspaceFolder === undefined) return;
+    const root = options.getAnalysisRoot();
+    if (root === undefined) return;
 
-    const directory = aiToolDirectory();
-    const rulesWatcher = options.createFileSystemWatcher(
-      workspaceFolder.uri,
-      rulesWatchGlob(directory),
-    );
-    const skillsWatcher = options.createFileSystemWatcher(
-      workspaceFolder.uri,
-      skillsWatchGlob(directory),
-    );
+    const directory = resolveAiToolDirectory(root, configuredDirectory);
+    const rulesWatcher = options.createFileSystemWatcher(root.uri, rulesWatchGlob(directory));
+    const skillsWatcher = options.createFileSystemWatcher(root.uri, skillsWatchGlob(directory));
     const attached = [rulesWatcher, skillsWatcher];
     watchers.push(...attached);
 
@@ -83,11 +94,14 @@ export function startCatalogLiveSync(options: CatalogLiveSyncOptions): CatalogLi
   async function publishSelectedCatalog(): Promise<void> {
     if (disposed) return;
 
-    const folder = options.getWorkspaceFolder();
-    if (folder === undefined) return;
+    const root = options.getAnalysisRoot();
+    if (root === undefined) {
+      catalogSink?.({ skills: [], rules: [] });
+      return;
+    }
 
     const generation = ++refreshGeneration;
-    const catalog = await runDiscovery(folder.uri.fsPath);
+    const catalog = await runDiscovery(root.fsPath);
     if (disposed || generation !== refreshGeneration) return;
 
     catalogSink?.(catalog);
@@ -109,11 +123,11 @@ export function startCatalogLiveSync(options: CatalogLiveSyncOptions): CatalogLi
   async function runRefresh(): Promise<void> {
     if (disposed) return;
 
-    const folder = options.getWorkspaceFolder();
-    if (folder === undefined) return;
+    const root = options.getAnalysisRoot();
+    if (root === undefined) return;
 
     const generation = ++refreshGeneration;
-    const catalog = await runDiscovery(folder.uri.fsPath);
+    const catalog = await runDiscovery(root.fsPath);
 
     if (disposed || generation !== refreshGeneration) return;
 

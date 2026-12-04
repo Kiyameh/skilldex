@@ -1,7 +1,17 @@
-import type { Disposable, Memento, WorkspaceFolder } from "vscode";
-import type { WorkspaceFolderSnapshot } from "../shared/index.js";
+import type { Disposable, Memento, Uri, WorkspaceFolder } from "vscode";
+import {
+  isUserGlobalCatalogOriginId,
+  userGlobalCatalogOriginEntry,
+  type WorkspaceFolderSnapshot,
+} from "../shared/index.js";
 
 export const SELECTED_WORKSPACE_FOLDER_STATE_KEY = "skilldex.selectedWorkspaceFolder";
+
+export interface CatalogAnalysisRoot {
+  fsPath: string;
+  uri: Uri;
+  useDefaultCursorDirectory: boolean;
+}
 
 export interface SelectedWorkspaceFolderChange {
   selectionChanged: boolean;
@@ -10,6 +20,7 @@ export interface SelectedWorkspaceFolderChange {
 export interface SelectedWorkspaceFolder {
   getSnapshot: () => WorkspaceFolderSnapshot;
   getSelectedFolder: () => WorkspaceFolder | undefined;
+  getAnalysisRoot: () => CatalogAnalysisRoot;
   select: (id: string) => void;
   onDidChange: (listener: (change: SelectedWorkspaceFolderChange) => void) => Disposable;
   dispose: () => void;
@@ -17,8 +28,17 @@ export interface SelectedWorkspaceFolder {
 
 export interface SelectedWorkspaceFolderOptions {
   getWorkspaceFolders: () => readonly WorkspaceFolder[];
+  getUserHomePath: () => string;
   workspaceState: Memento;
   onDidChangeWorkspaceFolders: (listener: () => void) => Disposable;
+}
+
+function fileUri(fsPath: string): Uri {
+  return {
+    fsPath,
+    scheme: "file",
+    toString: () => `file://${fsPath}`,
+  } as Uri;
 }
 
 export function createSelectedWorkspaceFolder(
@@ -38,14 +58,21 @@ export function createSelectedWorkspaceFolder(
     return folder.uri.toString();
   }
 
-  function effectiveSelectedId(): string | null {
+  function userGlobalEntry() {
+    return userGlobalCatalogOriginEntry(options.getUserHomePath());
+  }
+
+  function originIds(folders: readonly WorkspaceFolder[]): string[] {
+    return [...folders.map(folderId), userGlobalEntry().id];
+  }
+
+  function effectiveSelectedId(): string {
     const folders = options.getWorkspaceFolders();
-    if (folders.length === 0) return null;
-    if (selectedUri !== undefined && folders.some((folder) => folderId(folder) === selectedUri))
-      return selectedUri;
+    const ids = originIds(folders);
+    if (selectedUri !== undefined && ids.includes(selectedUri)) return selectedUri;
     const firstFolder = folders[0];
-    if (firstFolder === undefined) return null;
-    return folderId(firstFolder);
+    if (firstFolder !== undefined) return folderId(firstFolder);
+    return userGlobalEntry().id;
   }
 
   function notify(change: SelectedWorkspaceFolderChange): void {
@@ -62,7 +89,7 @@ export function createSelectedWorkspaceFolder(
     if (disposed) return;
     const nextId = effectiveSelectedId();
     const selectionChanged = nextId !== lastEffectiveId;
-    if (selectionChanged && nextId !== null) persistSelection(nextId);
+    if (selectionChanged) persistSelection(nextId);
     lastEffectiveId = nextId;
     notify({ selectionChanged });
   }
@@ -70,25 +97,45 @@ export function createSelectedWorkspaceFolder(
   return {
     getSnapshot: () => {
       const folders = options.getWorkspaceFolders();
-      const selectedId = effectiveSelectedId();
       return {
-        folders: folders.map((folder) => ({
-          id: folderId(folder),
-          name: folder.name,
-          path: folder.uri.fsPath,
-        })),
-        selectedId,
+        folders: [
+          ...folders.map((folder) => ({
+            id: folderId(folder),
+            name: folder.name,
+            path: folder.uri.fsPath,
+          })),
+          userGlobalEntry(),
+        ],
+        selectedId: effectiveSelectedId(),
       };
     },
     getSelectedFolder: () => {
       const selectedId = effectiveSelectedId();
-      if (selectedId === null) return undefined;
+      if (isUserGlobalCatalogOriginId(selectedId)) return undefined;
       return options.getWorkspaceFolders().find((folder) => folderId(folder) === selectedId);
+    },
+    getAnalysisRoot: () => {
+      const selectedFolder = options
+        .getWorkspaceFolders()
+        .find((folder) => folderId(folder) === effectiveSelectedId());
+      if (selectedFolder !== undefined) {
+        return {
+          fsPath: selectedFolder.uri.fsPath,
+          uri: selectedFolder.uri,
+          useDefaultCursorDirectory: false,
+        };
+      }
+
+      const homePath = options.getUserHomePath();
+      return {
+        fsPath: homePath,
+        uri: fileUri(homePath),
+        useDefaultCursorDirectory: true,
+      };
     },
     select: (id: string) => {
       if (disposed) return;
-      const folders = options.getWorkspaceFolders();
-      if (!folders.some((folder) => folderId(folder) === id)) return;
+      if (!originIds(options.getWorkspaceFolders()).includes(id)) return;
       if (effectiveSelectedId() === id) return;
       persistSelection(id);
       lastEffectiveId = id;

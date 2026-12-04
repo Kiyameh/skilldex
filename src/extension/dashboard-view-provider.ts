@@ -13,6 +13,7 @@ import type { LiveActivationPaths } from "./live-activation-paths.js";
 import { startLiveActivationsSession } from "./live-activations-session.js";
 import { insertTextIntoChat } from "./insert-text-into-chat.js";
 import { readSkillMessages } from "./read-skill-messages.js";
+import { DEFAULT_AI_TOOL_DIRECTORY } from "./catalog-paths.js";
 import { readAiToolDirectory, readSkilldexSettings } from "./read-skilldex-settings.js";
 import { saveSkillMessages } from "./save-skill-messages.js";
 import type { SelectedWorkspaceFolder } from "./selected-workspace-folder.js";
@@ -67,9 +68,12 @@ export class DashboardViewProvider implements WebviewViewProvider {
     });
 
     const messageHandling = startHostMessageHandling(webviewView.webview, {
-      getWorkspaceRoot: () => this.selectedWorkspaceFolder.getSelectedFolder()?.uri.fsPath,
-      getAiToolDirectory: () =>
-        readAiToolDirectory(workspace.getConfiguration(SKILLDEX_CONFIGURATION_SECTION)),
+      getWorkspaceRoot: () => this.selectedWorkspaceFolder.getAnalysisRoot().fsPath,
+      getAiToolDirectory: () => {
+        if (this.selectedWorkspaceFolder.getAnalysisRoot().useDefaultCursorDirectory)
+          return DEFAULT_AI_TOOL_DIRECTORY;
+        return readAiToolDirectory(workspace.getConfiguration(SKILLDEX_CONFIGURATION_SECTION));
+      },
       getWorkspaceFoldersSnapshot: () => this.selectedWorkspaceFolder.getSnapshot(),
       selectWorkspaceFolder: (id) => {
         this.selectedWorkspaceFolder.select(id);

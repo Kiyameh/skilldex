@@ -1,6 +1,6 @@
 import os from "node:os";
 import type { ExtensionContext } from "vscode";
-import { commands, ExtensionMode, RelativePattern, window, workspace } from "vscode";
+import { commands, ExtensionMode, RelativePattern, Uri, window, workspace } from "vscode";
 import { startCatalogLiveSync, type CatalogLiveSync } from "./catalog-live-sync.js";
 import { AI_TOOL_DIRECTORY_SETTING } from "./catalog-paths.js";
 import {
@@ -52,11 +52,16 @@ export function activate(context: ExtensionContext): void {
 
   selectedWorkspaceFolder = createSelectedWorkspaceFolder({
     getWorkspaceFolders: () => workspace.workspaceFolders ?? [],
+    getUserHomePath: () => os.homedir(),
     workspaceState: context.workspaceState,
     onDidChangeWorkspaceFolders: (listener) => workspace.onDidChangeWorkspaceFolders(listener),
   });
   catalogLiveSync = startCatalogLiveSync({
-    getWorkspaceFolder: () => selectedWorkspaceFolder?.getSelectedFolder(),
+    getAnalysisRoot: () => {
+      const root = selectedWorkspaceFolder?.getAnalysisRoot();
+      if (root === undefined) return undefined;
+      return { ...root, uri: Uri.file(root.fsPath) };
+    },
     getAiToolDirectory: () =>
       readAiToolDirectory(workspace.getConfiguration(SKILLDEX_CONFIGURATION_SECTION)),
     createFileSystemWatcher: (base, globPattern) =>
