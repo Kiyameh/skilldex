@@ -6,6 +6,8 @@ import {
   type CreateCatalogItemInvocation,
   type HostCatalogMessage,
   type HostCreateCatalogItemResultMessage,
+  type HostOpenCreationWizardResultMessage,
+  type HostResetCreationWizardResultMessage,
   type HostLaunchResultMessage,
   type HostLiveFeedMessage,
   type HostOpenResultMessage,
@@ -17,6 +19,8 @@ import {
   type LiveFeedChip,
   type WebviewCreateCatalogItemMessage,
   type WebviewLaunchSkillMessage,
+  type WebviewOpenCreationWizardMessage,
+  type WebviewResetCreationWizardMessage,
   type WebviewOpenItemMessage,
   type WebviewOpenLiveActivationMessage,
   type WebviewResetLiveFeedMessage,
@@ -261,6 +265,58 @@ function isHostCreateCatalogItemResultMessage(
   return typeof value["error"] === "string";
 }
 
+function isCreationWizardKindMessage(
+  value: Record<string, unknown>,
+  type: string,
+): boolean {
+  return (
+    value["type"] === type &&
+    isCatalogItemKind(value["kind"]) &&
+    hasOnlyKeys(value, ["type", "kind"])
+  );
+}
+
+function isCreationWizardResultMessage(
+  value: Record<string, unknown>,
+  type: string,
+): boolean {
+  if (value["type"] !== type) return false;
+  if (!isCatalogItemKind(value["kind"])) return false;
+  if (value["ok"] === true) return true;
+  if (value["ok"] !== false) return false;
+  return typeof value["error"] === "string";
+}
+
+function isHostOpenCreationWizardResultMessage(
+  value: Record<string, unknown>,
+): value is HostOpenCreationWizardResultMessage {
+  return isCreationWizardResultMessage(
+    value,
+    HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
+  );
+}
+
+function isHostResetCreationWizardResultMessage(
+  value: Record<string, unknown>,
+): value is HostResetCreationWizardResultMessage {
+  return isCreationWizardResultMessage(
+    value,
+    HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+  );
+}
+
+function isWebviewOpenCreationWizardMessage(
+  value: Record<string, unknown>,
+): value is WebviewOpenCreationWizardMessage {
+  return isCreationWizardKindMessage(value, WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard);
+}
+
+function isWebviewResetCreationWizardMessage(
+  value: Record<string, unknown>,
+): value is WebviewResetCreationWizardMessage {
+  return isCreationWizardKindMessage(value, WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard);
+}
+
 function isWebviewCreateCatalogItemMessage(
   value: Record<string, unknown>,
 ): value is WebviewCreateCatalogItemMessage {
@@ -293,6 +349,8 @@ export function isHostToWebviewMessage(value: unknown): value is HostToWebviewMe
   if (isHostLaunchResultMessage(value)) return true;
   if (isHostSkillMessagesMessage(value)) return true;
   if (isHostCreateCatalogItemResultMessage(value)) return true;
+  if (isHostOpenCreationWizardResultMessage(value)) return true;
+  if (isHostResetCreationWizardResultMessage(value)) return true;
   return isHostWorkspaceFoldersMessage(value);
 }
 
@@ -309,5 +367,7 @@ export function isWebviewToHostMessage(value: unknown): value is WebviewToHostMe
   if (isWebviewLaunchSkillMessage(value)) return true;
   if (isWebviewSetSkillMessageMessage(value)) return true;
   if (isWebviewCreateCatalogItemMessage(value)) return true;
+  if (isWebviewOpenCreationWizardMessage(value)) return true;
+  if (isWebviewResetCreationWizardMessage(value)) return true;
   return isWebviewSelectWorkspaceFolderMessage(value);
 }

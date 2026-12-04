@@ -617,3 +617,69 @@ describe("create catalog item messages", () => {
     ).toBe(false);
   });
 });
+
+describe("creation wizard messages", () => {
+  it("accepts open and reset requests with only kind", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard,
+        kind: "skill",
+      }),
+    ).toBe(true);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard,
+        kind: "rule",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a wizard request without kind or with a path", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard,
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard,
+        kind: "skill",
+        path: "/tmp/wizard/SKILL.md",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts wizard results for success and failure", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
+        ok: true,
+        kind: "skill",
+      }),
+    ).toBe(true);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+        ok: false,
+        kind: "rule",
+        error: "EACCES",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a wizard result without kind or error", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
+        ok: true,
+      }),
+    ).toBe(false);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+        ok: false,
+        kind: "skill",
+      }),
+    ).toBe(false);
+  });
+});

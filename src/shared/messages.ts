@@ -12,6 +12,8 @@ export const HOST_TO_WEBVIEW_MESSAGE_TYPES = {
   launchResult: "host/launchResult",
   skillMessages: "host/skillMessages",
   createCatalogItemResult: "host/createCatalogItemResult",
+  openCreationWizardResult: "host/openCreationWizardResult",
+  resetCreationWizardResult: "host/resetCreationWizardResult",
 } as const;
 
 export const WEBVIEW_TO_HOST_MESSAGE_TYPES = {
@@ -27,6 +29,8 @@ export const WEBVIEW_TO_HOST_MESSAGE_TYPES = {
   launchSkill: "webview/launchSkill",
   setSkillMessage: "webview/setSkillMessage",
   createCatalogItem: "webview/createCatalogItem",
+  openCreationWizard: "webview/openCreationWizard",
+  resetCreationWizard: "webview/resetCreationWizard",
 } as const;
 
 export const CREATE_CATALOG_ITEM_INVOCATIONS = ["auto", "manual"] as const;
@@ -176,6 +180,40 @@ export type HostCreateCatalogItemResultMessage =
   | HostCreateCatalogItemResultSuccessMessage
   | HostCreateCatalogItemResultFailureMessage;
 
+export type HostOpenCreationWizardResultSuccessMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["openCreationWizardResult"];
+  ok: true;
+  kind: CatalogItemKind;
+};
+
+export type HostOpenCreationWizardResultFailureMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["openCreationWizardResult"];
+  ok: false;
+  kind: CatalogItemKind;
+  error: string;
+};
+
+export type HostOpenCreationWizardResultMessage =
+  | HostOpenCreationWizardResultSuccessMessage
+  | HostOpenCreationWizardResultFailureMessage;
+
+export type HostResetCreationWizardResultSuccessMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["resetCreationWizardResult"];
+  ok: true;
+  kind: CatalogItemKind;
+};
+
+export type HostResetCreationWizardResultFailureMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["resetCreationWizardResult"];
+  ok: false;
+  kind: CatalogItemKind;
+  error: string;
+};
+
+export type HostResetCreationWizardResultMessage =
+  | HostResetCreationWizardResultSuccessMessage
+  | HostResetCreationWizardResultFailureMessage;
+
 export type HostToWebviewMessage =
   | HostReadyMessage
   | HostCatalogMessage
@@ -186,7 +224,9 @@ export type HostToWebviewMessage =
   | HostLiveFeedMessage
   | HostLaunchResultMessage
   | HostSkillMessagesMessage
-  | HostCreateCatalogItemResultMessage;
+  | HostCreateCatalogItemResultMessage
+  | HostOpenCreationWizardResultMessage
+  | HostResetCreationWizardResultMessage;
 
 export type WebviewReadyMessage = {
   type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["ready"];
@@ -260,6 +300,16 @@ export type WebviewCreateRuleMessage = {
 
 export type WebviewCreateCatalogItemMessage = WebviewCreateSkillMessage | WebviewCreateRuleMessage;
 
+export type WebviewOpenCreationWizardMessage = {
+  type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["openCreationWizard"];
+  kind: CatalogItemKind;
+};
+
+export type WebviewResetCreationWizardMessage = {
+  type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["resetCreationWizard"];
+  kind: CatalogItemKind;
+};
+
 export type WebviewToHostMessage =
   | WebviewReadyMessage
   | WebviewCatalogRequestMessage
@@ -272,4 +322,6 @@ export type WebviewToHostMessage =
   | WebviewOpenLiveActivationMessage
   | WebviewLaunchSkillMessage
   | WebviewSetSkillMessageMessage
-  | WebviewCreateCatalogItemMessage;
+  | WebviewCreateCatalogItemMessage
+  | WebviewOpenCreationWizardMessage
+  | WebviewResetCreationWizardMessage;
