@@ -11,7 +11,7 @@ Cuando el Webview pide lanzar una skill, el Host SHALL escribir el texto compues
 
 #### Scenario: Launch writes the text into the open chat
 - **WHEN** el Webview pide lanzar la skill `git-commit` y esa skill no tiene mensaje
-- **THEN** el Host MUST enfocar el input del chat actual y pegar en él el texto `/git-commit`
+- **THEN** el Host MUST enfocar el input del chat actual y pegar en él el texto `Usa la skill /git-commit, por favor`
 
 #### Scenario: Launch does not create a chat
 - **WHEN** el Host escribe el texto para una skill
@@ -38,7 +38,7 @@ Como Cursor no expone un comando para añadir texto a un chat existente, el Host
 - **THEN** el portapapeles MUST contener el texto que tenía antes del lanzamiento
 
 ### Requirement: Launch text composition
-El texto de lanzamiento SHALL componerse a partir del nombre de la skill y de su mensaje por defecto. Cada aparición de `[skill]` en el mensaje MUST sustituirse por `/<nombre-skill>`. Si el mensaje no contiene `[skill]`, el texto MUST ser `/<nombre-skill>`, un espacio y el mensaje. Si la skill no tiene mensaje, o el mensaje solo contiene espacios, el texto MUST ser `/<nombre-skill>`.
+El texto de lanzamiento SHALL componerse a partir del nombre de la skill y de su mensaje por defecto. Cada aparición de `[skill]` en el mensaje MUST sustituirse por `/<nombre-skill>`. Si el mensaje no contiene `[skill]`, el texto MUST ser `/<nombre-skill>`, un espacio y el mensaje. Si la skill no tiene mensaje, o el mensaje solo contiene espacios, el texto MUST ser `Usa la skill /<nombre-skill>, por favor`.
 
 #### Scenario: Placeholder is replaced
 - **WHEN** el mensaje de `git-commit` es `Por favor lanza [skill] con el nombre Andoni`
@@ -52,13 +52,13 @@ El texto de lanzamiento SHALL componerse a partir del nombre de la skill y de su
 - **WHEN** el mensaje de `git-commit` es `con el nombre Andoni`
 - **THEN** el texto MUST ser `/git-commit con el nombre Andoni`
 
-#### Scenario: Missing message inserts only the skill
+#### Scenario: Missing message uses the default sentence
 - **WHEN** la skill `git-commit` no tiene clave en `skilldex.skillMessages`
-- **THEN** el texto MUST ser `/git-commit`
+- **THEN** el texto MUST ser `Usa la skill /git-commit, por favor`
 
-#### Scenario: Blank message inserts only the skill
+#### Scenario: Blank message uses the default sentence
 - **WHEN** el mensaje de `git-commit` solo contiene espacios
-- **THEN** el texto MUST ser `/git-commit`
+- **THEN** el texto MUST ser `Usa la skill /git-commit, por favor`
 
 ### Requirement: Launch failure is reported
 Si enfocar el input del chat o pegar el texto falla, el Host SHALL responder al Webview con un resultado de lanzamiento fallido que incluya el nombre de la skill y un mensaje de error. El Host MUST NOT lanzar una excepción sin capturar.

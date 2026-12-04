@@ -51,7 +51,7 @@ The extension SHALL contribute `skilldex.ai-tool-directory` as a string setting 
 - **THEN** the effective directory MUST be `.cursor`
 
 ### Requirement: Skill messages setting
-La extensión SHALL contribuir `skilldex.skillMessages` como setting de tipo objeto cuyos valores son textos, con valor por defecto `{}`, ámbito `application` y descripción `Mensaje por defecto de cada skill al lanzarla desde SkillDex. La clave es el nombre de la skill; [skill] se sustituye por /<nombre-skill>.`. Debe aparecer después de `skilldex.ai-tool-directory`.
+La extensión SHALL contribuir `skilldex.skillMessages` como setting de tipo objeto cuyos valores son textos, con valor por defecto `{}`, ámbito `application` y descripción `Mensaje por defecto de cada skill al lanzarla desde SkillDex. Usa la clave [skill] donde quieras que se introduzca la llamada a la skill.`. Debe aparecer después de `skilldex.ai-tool-directory`.
 
 #### Scenario: Default is an empty object
 - **WHEN** `skilldex.skillMessages` no tiene valor de usuario
