@@ -21,9 +21,11 @@ suite("SkillDex create catalog item briefing", () => {
       snapshot,
     );
 
+    assert.match(query, /\/skill-creation-wizard/u);
     assert.match(query, /git-commit/u);
     assert.match(query, /User config/u);
     assert.match(query, /Crea commits/u);
+    assert.equal(query.includes("Ejecuta los siguientes pasos:"), false);
 
     const received: Array<{ query: string }> = [];
     await executeOpenAgentChatWithQuery(query, async (command, argument) => {

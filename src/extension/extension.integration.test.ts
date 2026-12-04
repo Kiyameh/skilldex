@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import * as vscode from "vscode";
 import { OPEN_DASHBOARD_COMMAND } from "./constants.js";
+import { CREATION_WIZARD_NAMES, userCreationWizardSkillPath } from "./creation-wizards.js";
 
 const SKILLDEX_EXTENSION_ID = "andoni.skilldex";
 
@@ -34,6 +38,17 @@ suite("SkillDex extension scaffold", () => {
       commands.includes(OPEN_DASHBOARD_COMMAND),
       `${OPEN_DASHBOARD_COMMAND} should be registered`,
     );
+
+    const home = os.homedir();
+    for (const name of CREATION_WIZARD_NAMES) {
+      const skillPath = userCreationWizardSkillPath(home, name);
+      if (existsSync(skillPath)) continue;
+      assert.equal(
+        existsSync(path.dirname(skillPath)),
+        false,
+        `Test mode must not seed ${name} into the real user home`,
+      );
+    }
   });
 
   test("exposes SkillDex setting defaults after activation", async () => {

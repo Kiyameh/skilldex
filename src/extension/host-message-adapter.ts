@@ -10,6 +10,8 @@ import {
   type SkilldexSettings,
   type WebviewCreateCatalogItemMessage,
   type WebviewLaunchSkillMessage,
+  type WebviewOpenCreationWizardMessage,
+  type WebviewResetCreationWizardMessage,
   type WebviewOpenItemMessage,
   type WebviewSetSkillMessageMessage,
   type WebviewToHostMessage,
@@ -18,6 +20,12 @@ import {
 } from "../shared/index.js";
 import { OPEN_NATIVE_SETTINGS_COMMAND, SKILLDEX_CONFIGURATION_SECTION } from "./constants.js";
 import { composeCreateBriefing } from "./compose-create-briefing.js";
+import {
+  creationWizardNameForKind,
+  resetCreationWizard,
+  seedMissingCreationWizard,
+  userCreationWizardSkillPath,
+} from "./creation-wizards.js";
 import { composeSkillLaunchText } from "./compose-skill-launch-text.js";
 import { discoverCatalog } from "./discover-catalog.js";
 import type { LiveActivationFeed } from "./live-activation-feed.js";
@@ -52,6 +60,8 @@ export interface HostMessageAdapterOptions {
   saveSkillMessages: (messages: SkillMessages) => Promise<void>;
   insertTextIntoChat: (text: string) => Promise<void>;
   openAgentChatWithQuery: (query: string) => Promise<void>;
+  userHomeDirectory: string;
+  factoryWizardsDirectory: string;
   onCatalogPublished?: (catalog: CatalogPayload) => void;
 }
 
@@ -282,6 +292,68 @@ async function replyToCreateCatalogItem(
   }
 }
 
+function wizardErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function replyToOpenCreationWizard(
+  webview: Webview,
+  options: HostMessageAdapterOptions,
+  message: WebviewOpenCreationWizardMessage,
+): Promise<void> {
+  const { kind } = message;
+  try {
+    const name = creationWizardNameForKind(kind);
+    await seedMissingCreationWizard(
+      options.userHomeDirectory,
+      options.factoryWizardsDirectory,
+      name,
+    );
+    await options.openSkillDocument(
+      userCreationWizardSkillPath(options.userHomeDirectory, name),
+    );
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
+      ok: true,
+      kind,
+    });
+  } catch (error: unknown) {
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
+      ok: false,
+      kind,
+      error: wizardErrorMessage(error),
+    });
+  }
+}
+
+async function replyToResetCreationWizard(
+  webview: Webview,
+  options: HostMessageAdapterOptions,
+  message: WebviewResetCreationWizardMessage,
+): Promise<void> {
+  const { kind } = message;
+  try {
+    await resetCreationWizard(
+      options.userHomeDirectory,
+      options.factoryWizardsDirectory,
+      creationWizardNameForKind(kind),
+    );
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+      ok: true,
+      kind,
+    });
+  } catch (error: unknown) {
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+      ok: false,
+      kind,
+      error: wizardErrorMessage(error),
+    });
+  }
+}
+
 async function saveSkillMessage(
   options: HostMessageAdapterOptions,
   message: WebviewSetSkillMessageMessage,
@@ -376,6 +448,16 @@ export function startHostMessageHandling(
 
     if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem) {
       void replyToCreateCatalogItem(webview, options, message);
+      return;
+    }
+
+    if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard) {
+      void replyToOpenCreationWizard(webview, options, message);
+      return;
+    }
+
+    if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard) {
+      void replyToResetCreationWizard(webview, options, message);
       return;
     }
 

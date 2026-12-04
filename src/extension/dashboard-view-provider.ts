@@ -1,3 +1,4 @@
+import os from "node:os";
 import type { ExtensionContext, WebviewView, WebviewViewProvider } from "vscode";
 import { commands, RelativePattern, Uri, window, workspace } from "vscode";
 import type { CatalogLiveSync } from "./catalog-live-sync.js";
@@ -17,6 +18,7 @@ import { readSkillMessages } from "./read-skill-messages.js";
 import { DEFAULT_AI_TOOL_DIRECTORY } from "./catalog-paths.js";
 import { readAiToolDirectory, readSkilldexSettings } from "./read-skilldex-settings.js";
 import { saveSkillMessages } from "./save-skill-messages.js";
+import { factoryWizardsDirectory } from "./creation-wizards.js";
 import type { SelectedWorkspaceFolder } from "./selected-workspace-folder.js";
 
 const watchFiles: WatchFiles = (baseDirectory, globPattern, onFileChanged) => {
@@ -95,6 +97,8 @@ export class DashboardViewProvider implements WebviewViewProvider {
       saveSkillMessages,
       insertTextIntoChat,
       openAgentChatWithQuery,
+      userHomeDirectory: os.homedir(),
+      factoryWizardsDirectory: factoryWizardsDirectory(this.extensionContext.extensionPath),
       onCatalogPublished: (catalog) => liveActivations.setCatalogSkills(catalog.skills),
     });
 

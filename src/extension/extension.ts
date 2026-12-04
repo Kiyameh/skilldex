@@ -16,6 +16,7 @@ import {
   createSelectedWorkspaceFolder,
   type SelectedWorkspaceFolder,
 } from "./selected-workspace-folder.js";
+import { factoryWizardsDirectory, seedMissingCreationWizards } from "./creation-wizards.js";
 
 let catalogLiveSync: CatalogLiveSync | undefined;
 let selectedWorkspaceFolder: SelectedWorkspaceFolder | undefined;
@@ -43,12 +44,23 @@ function installSkillReadHookOutsideTests(
     });
 }
 
+function seedCreationWizardsOutsideTests(context: ExtensionContext): void {
+  if (context.extensionMode === ExtensionMode.Test) return;
+  void seedMissingCreationWizards(
+    os.homedir(),
+    factoryWizardsDirectory(context.extensionPath),
+  ).catch((error: unknown) => {
+    console.warn("SkillDex could not seed creation wizards", error);
+  });
+}
+
 export function activate(context: ExtensionContext): void {
   const liveActivationPaths = resolveLiveActivationPaths(
     os.homedir(),
     context.globalStorageUri.fsPath,
   );
   installSkillReadHookOutsideTests(context, liveActivationPaths);
+  seedCreationWizardsOutsideTests(context);
 
   selectedWorkspaceFolder = createSelectedWorkspaceFolder({
     getWorkspaceFolders: () => workspace.workspaceFolders ?? [],

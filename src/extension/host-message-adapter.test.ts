@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Disposable, Webview } from "vscode";
 import {
@@ -12,6 +15,11 @@ import {
   type HostMessageAdapterOptions,
   type SkilldexConfigurationChangeEvent,
 } from "./host-message-adapter.js";
+import {
+  SKILL_CREATION_WIZARD_NAME,
+  factoryWizardsDirectory,
+  userCreationWizardSkillPath,
+} from "./creation-wizards.js";
 import { createLiveActivationFeed } from "./live-activation-feed.js";
 import { openCatalogItem } from "./open-catalog-item.js";
 import { setItemEnabled } from "./set-item-enabled.js";
@@ -63,6 +71,8 @@ function handlingOptions(
     saveSkillMessages: async () => undefined,
     insertTextIntoChat: async () => undefined,
     openAgentChatWithQuery: async () => undefined,
+    userHomeDirectory: USER_HOME_PATH,
+    factoryWizardsDirectory: factoryWizardsDirectory(process.cwd()),
     ...overrides,
   };
 }
@@ -1112,6 +1122,7 @@ describe("creating catalog items", () => {
     });
     expect(openAgentChatWithQuery).toHaveBeenCalledTimes(1);
     const query = String(openAgentChatWithQuery.mock.calls.at(0)?.at(0));
+    expect(query).toContain("Ejecuta la /skill-creation-wizard con estos parámetros:");
     expect(query).toContain("- scope: skilldex");
     expect(query).toContain("git-commit");
     expect(insertTextIntoChat).not.toHaveBeenCalled();
@@ -1193,6 +1204,163 @@ describe("creating catalog items", () => {
     });
 
     expect(openAgentChatWithQuery).not.toHaveBeenCalled();
+
+    handling.dispose();
+  });
+});
+
+describe("creation wizard host messages", () => {
+  const temporaryRoots: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(
+      temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+    );
+  });
+
+  async function createTempHome(): Promise<string> {
+    const root = await mkdtemp(path.join(os.tmpdir(), "skilldex-adapter-wizards-"));
+    temporaryRoots.push(root);
+    return root;
+  }
+
+  function wizardResultMessages(posted: unknown[], type: string): unknown[] {
+    return posted.filter(
+      (message) =>
+        typeof message === "object" &&
+        message !== null &&
+        "type" in message &&
+        message.type === type,
+    );
+  }
+
+  it("seeds a missing skill wizard and opens the home SKILL.md", async () => {
+    const home = await createTempHome();
+    const openSkillDocument = vi.fn(async () => undefined);
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({ userHomeDirectory: home, openSkillDocument }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard, kind: "skill" });
+
+    await vi.waitFor(() => {
+      expect(wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult)).toEqual([
+        { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult, ok: true, kind: "skill" },
+      ]);
+    });
+    const expectedPath = userCreationWizardSkillPath(home, SKILL_CREATION_WIZARD_NAME);
+    expect(openSkillDocument).toHaveBeenCalledWith(expectedPath);
+    expect(await readFile(expectedPath, "utf8")).toContain("disable-model-invocation: true");
+
+    handling.dispose();
+  });
+
+  it("opens the rule wizard without using the selected origin", async () => {
+    const home = await createTempHome();
+    const openSkillDocument = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        userHomeDirectory: home,
+        openSkillDocument,
+        getWorkspaceRoot: () => "/tmp/skilldex",
+      }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard, kind: "rule" });
+
+    await vi.waitFor(() => {
+      expect(openSkillDocument).toHaveBeenCalledTimes(1);
+    });
+    expect(String(openSkillDocument.mock.calls.at(0)?.at(0))).toContain(
+      `${path.sep}.cursor${path.sep}skills${path.sep}rule-creation-wizard${path.sep}SKILL.md`,
+    );
+    expect(openSkillDocument).not.toHaveBeenCalledWith(expect.stringContaining("/tmp/skilldex"));
+
+    handling.dispose();
+  });
+
+  it("reports a failure when opening the wizard document rejects", async () => {
+    const home = await createTempHome();
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        userHomeDirectory: home,
+        openSkillDocument: async () => {
+          throw new Error("cannot open");
+        },
+      }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard, kind: "skill" });
+
+    await vi.waitFor(() => {
+      expect(wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult)).toEqual([
+        {
+          type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
+          ok: false,
+          kind: "skill",
+          error: "cannot open",
+        },
+      ]);
+    });
+
+    handling.dispose();
+  });
+
+  it("replaces the user wizard on reset without opening the editor", async () => {
+    const home = await createTempHome();
+    const skillPath = userCreationWizardSkillPath(home, SKILL_CREATION_WIZARD_NAME);
+    await mkdir(path.dirname(skillPath), { recursive: true });
+    await writeFile(skillPath, "custom body\n");
+    const openSkillDocument = vi.fn(async () => undefined);
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({ userHomeDirectory: home, openSkillDocument }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard, kind: "skill" });
+
+    await vi.waitFor(() => {
+      expect(wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult)).toEqual([
+        { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult, ok: true, kind: "skill" },
+      ]);
+    });
+    expect(openSkillDocument).not.toHaveBeenCalled();
+    expect(await readFile(skillPath, "utf8")).toContain("disable-model-invocation: true");
+
+    handling.dispose();
+  });
+
+  it("reports a failure when reset cannot write", async () => {
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        factoryWizardsDirectory: "/tmp/skilldex-missing-factory-wizards",
+        userHomeDirectory: "/tmp/skilldex-missing-home-wizards",
+      }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard, kind: "rule" });
+
+    await vi.waitFor(() => {
+      const results = wizardResultMessages(
+        posted,
+        HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0]).toMatchObject({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult,
+        ok: false,
+        kind: "rule",
+      });
+    });
 
     handling.dispose();
   });
