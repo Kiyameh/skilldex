@@ -6,6 +6,7 @@ import {
   startCatalogLiveSync,
   type CreateFileSystemWatcher,
 } from "./catalog-live-sync.js";
+import type { CatalogAnalysisRoot } from "./selected-workspace-folder.js";
 
 interface FakeWatcher {
   watcher: FileSystemWatcher;
@@ -68,6 +69,17 @@ function createWorkspaceFolder(fsPath = "/tmp/skilldex-workspace"): WorkspaceFol
   };
 }
 
+function analysisRootFrom(
+  folder: WorkspaceFolder,
+  useDefaultCursorDirectory = false,
+): CatalogAnalysisRoot {
+  return {
+    fsPath: folder.uri.fsPath,
+    uri: folder.uri,
+    useDefaultCursorDirectory,
+  };
+}
+
 const EMPTY_CATALOG: CatalogPayload = { skills: [], rules: [] };
 
 describe("startCatalogLiveSync", () => {
@@ -75,15 +87,34 @@ describe("startCatalogLiveSync", () => {
     vi.useRealTimers();
   });
 
-  it("does not register watchers when there is no workspace folder", () => {
-    const createFileSystemWatcher = vi.fn<CreateFileSystemWatcher>();
+  it("watches the home origin and publishes an empty catalog when trees are missing", async () => {
+    const fakeWatchers: FakeWatcher[] = [];
+    const createFileSystemWatcher = vi.fn<CreateFileSystemWatcher>(() => {
+      const fake = createFakeWatcher();
+      fakeWatchers.push(fake);
+      return fake.watcher;
+    });
+    const discoverCatalog = vi.fn().mockResolvedValue(EMPTY_CATALOG);
+    const sink = vi.fn();
+    const home = createWorkspaceFolder("/tmp/user-home");
 
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => undefined,
+      getAnalysisRoot: () => analysisRootFrom(home, true),
       createFileSystemWatcher,
+      getAiToolDirectory: () => ".agents",
+      discoverCatalog,
     });
+    sync.setCatalogSink(sink);
+    sync.reattach();
 
-    expect(createFileSystemWatcher).not.toHaveBeenCalled();
+    expect(createFileSystemWatcher).toHaveBeenCalledTimes(4);
+    expect(createFileSystemWatcher.mock.calls[0]?.[0]).toBe(home.uri);
+    expect(createFileSystemWatcher.mock.calls[0]?.[1]).toBe(".cursor/rules/**");
+    expect(createFileSystemWatcher.mock.calls[1]?.[1]).toBe(".cursor/skills/**");
+    await vi.waitFor(() => {
+      expect(discoverCatalog).toHaveBeenCalledWith("/tmp/user-home");
+    });
+    expect(sink).toHaveBeenCalledWith(EMPTY_CATALOG);
     sync.dispose();
   });
 
@@ -97,7 +128,7 @@ describe("startCatalogLiveSync", () => {
 
     const folder = createWorkspaceFolder();
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => folder,
+      getAnalysisRoot: () => analysisRootFrom(folder),
       createFileSystemWatcher,
     });
 
@@ -115,7 +146,7 @@ describe("startCatalogLiveSync", () => {
     );
     let directory = ".cursor";
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => createWorkspaceFolder(),
+      getAnalysisRoot: () => analysisRootFrom(createWorkspaceFolder()),
       createFileSystemWatcher,
       getAiToolDirectory: () => directory,
       discoverCatalog: vi.fn().mockResolvedValue(EMPTY_CATALOG),
@@ -146,7 +177,7 @@ describe("startCatalogLiveSync", () => {
     const folder = createWorkspaceFolder();
 
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => folder,
+      getAnalysisRoot: () => analysisRootFrom(folder),
       createFileSystemWatcher,
       discoverCatalog,
       debounceMs: CATALOG_LIVE_SYNC_DEBOUNCE_MS,
@@ -182,7 +213,7 @@ describe("startCatalogLiveSync", () => {
     const folder = createWorkspaceFolder();
 
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => folder,
+      getAnalysisRoot: () => analysisRootFrom(folder),
       createFileSystemWatcher,
       discoverCatalog,
     });
@@ -210,7 +241,7 @@ describe("startCatalogLiveSync", () => {
     const folder = createWorkspaceFolder();
 
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => folder,
+      getAnalysisRoot: () => analysisRootFrom(folder),
       createFileSystemWatcher,
       discoverCatalog,
     });
@@ -262,7 +293,7 @@ describe("startCatalogLiveSync", () => {
     const sink = vi.fn();
     const folder = createWorkspaceFolder();
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => folder,
+      getAnalysisRoot: () => analysisRootFrom(folder),
       createFileSystemWatcher,
       discoverCatalog,
       debounceMs: CATALOG_LIVE_SYNC_DEBOUNCE_MS,
@@ -320,7 +351,7 @@ describe("startCatalogLiveSync", () => {
     const sink = vi.fn();
 
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => folder,
+      getAnalysisRoot: () => analysisRootFrom(folder),
       createFileSystemWatcher,
       discoverCatalog,
       debounceMs: CATALOG_LIVE_SYNC_DEBOUNCE_MS,
@@ -359,6 +390,48 @@ describe("startCatalogLiveSync", () => {
     sync.dispose();
   });
 
+  it("reattaches to the home origin and drops events from the previous folder", async () => {
+    vi.useFakeTimers();
+    const fakeWatchers: FakeWatcher[] = [];
+    const createFileSystemWatcher = vi.fn<CreateFileSystemWatcher>(() => {
+      const fake = createFakeWatcher();
+      fakeWatchers.push(fake);
+      return fake.watcher;
+    });
+
+    let root = analysisRootFrom(createWorkspaceFolder("/tmp/folder-a"));
+    const discoverCatalog = vi.fn().mockResolvedValue(EMPTY_CATALOG);
+    const sink = vi.fn();
+
+    const sync = startCatalogLiveSync({
+      getAnalysisRoot: () => root,
+      createFileSystemWatcher,
+      getAiToolDirectory: () => ".agents",
+      discoverCatalog,
+      debounceMs: CATALOG_LIVE_SYNC_DEBOUNCE_MS,
+    });
+    sync.setCatalogSink(sink);
+
+    const previousWatchers = fakeWatchers.slice();
+    root = analysisRootFrom(createWorkspaceFolder("/tmp/user-home"), true);
+    sync.reattach();
+
+    expect(previousWatchers.every((entry) => entry.disposed)).toBe(true);
+    expect(createFileSystemWatcher.mock.calls.at(-2)?.[1]).toBe(".cursor/rules/**");
+    expect(createFileSystemWatcher.mock.calls.at(-1)?.[1]).toBe(".cursor/skills/**");
+
+    previousWatchers[0]?.emitChange();
+    await vi.advanceTimersByTimeAsync(CATALOG_LIVE_SYNC_DEBOUNCE_MS);
+    expect(discoverCatalog).not.toHaveBeenCalledWith("/tmp/folder-a");
+
+    await vi.waitFor(() => {
+      expect(discoverCatalog).toHaveBeenCalledWith("/tmp/user-home");
+    });
+    expect(sink).toHaveBeenCalledWith(EMPTY_CATALOG);
+
+    sync.dispose();
+  });
+
   it("clears the catalog sink without disposing watchers", () => {
     const fakeWatchers: FakeWatcher[] = [];
     const createFileSystemWatcher: CreateFileSystemWatcher = () => {
@@ -368,7 +441,7 @@ describe("startCatalogLiveSync", () => {
     };
 
     const sync = startCatalogLiveSync({
-      getWorkspaceFolder: () => createWorkspaceFolder(),
+      getAnalysisRoot: () => analysisRootFrom(createWorkspaceFolder()),
       createFileSystemWatcher,
     });
     sync.setCatalogSink(vi.fn());

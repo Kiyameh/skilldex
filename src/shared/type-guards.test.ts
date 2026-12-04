@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HOST_TO_WEBVIEW_MESSAGE_TYPES, WEBVIEW_TO_HOST_MESSAGE_TYPES } from "./messages.js";
+import {
+  HOST_TO_WEBVIEW_MESSAGE_TYPES,
+  USER_GLOBAL_CATALOG_ORIGIN_ID,
+  USER_GLOBAL_CATALOG_ORIGIN_NAME,
+  WEBVIEW_TO_HOST_MESSAGE_TYPES,
+} from "./messages.js";
 import { isCatalogItem, isHostToWebviewMessage, isWebviewToHostMessage } from "./type-guards.js";
 
 const SAMPLE_CATALOG_ITEM = {
@@ -100,17 +105,36 @@ describe("isHostToWebviewMessage", () => {
     ).toBe(false);
   });
 
-  it("accepts a workspace folder snapshot with two folders and a null selection", () => {
+  it("accepts a snapshot that only contains Globales", () => {
     expect(
       isHostToWebviewMessage({
         type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
         folders: [
-          { id: "file:///tmp/alpha", name: "alpha", path: "/tmp/alpha" },
-          { id: "file:///tmp/beta", name: "beta", path: "/tmp/beta" },
+          {
+            id: USER_GLOBAL_CATALOG_ORIGIN_ID,
+            name: USER_GLOBAL_CATALOG_ORIGIN_NAME,
+            path: "/tmp/home",
+          },
+        ],
+        selectedId: USER_GLOBAL_CATALOG_ORIGIN_ID,
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a workspace folder snapshot whose selectedId is null", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
+        folders: [
+          {
+            id: USER_GLOBAL_CATALOG_ORIGIN_ID,
+            name: USER_GLOBAL_CATALOG_ORIGIN_NAME,
+            path: "/tmp/home",
+          },
         ],
         selectedId: null,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("rejects a workspace folder snapshot whose folders value is not an array", () => {
@@ -118,7 +142,7 @@ describe("isHostToWebviewMessage", () => {
       isHostToWebviewMessage({
         type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
         folders: { id: "file:///tmp/alpha", name: "alpha", path: "/tmp/alpha" },
-        selectedId: null,
+        selectedId: USER_GLOBAL_CATALOG_ORIGIN_ID,
       }),
     ).toBe(false);
   });
@@ -171,6 +195,12 @@ describe("isWebviewToHostMessage", () => {
       isWebviewToHostMessage({
         type: WEBVIEW_TO_HOST_MESSAGE_TYPES.selectWorkspaceFolder,
         id: "file:///tmp/alpha",
+      }),
+    ).toBe(true);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.selectWorkspaceFolder,
+        id: USER_GLOBAL_CATALOG_ORIGIN_ID,
       }),
     ).toBe(true);
   });

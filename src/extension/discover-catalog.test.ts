@@ -267,4 +267,41 @@ describe("discoverCatalog", () => {
     const root = await createTempWorkspace();
     await expect(discoverCatalog(root)).resolves.toEqual({ skills: [], rules: [] });
   });
+
+  it("discovers home skills and rules without workspace or skills-cursor trees", async () => {
+    const home = await createTempWorkspace();
+    const workspaceRoot = await createTempWorkspace();
+    await mkdir(path.join(home, ".cursor", "skills", "personal"), { recursive: true });
+    await mkdir(path.join(home, ".cursor", "rules"), { recursive: true });
+    await mkdir(path.join(home, ".cursor", "skills-cursor", "builtin"), { recursive: true });
+    await mkdir(path.join(workspaceRoot, ".cursor", "skills", "project"), { recursive: true });
+
+    await writeFile(
+      path.join(home, ".cursor", "skills", "personal", "SKILL.md"),
+      ["---", "name: personal", "---", "body"].join("\n"),
+    );
+    await writeFile(
+      path.join(home, ".cursor", "rules", "tone.mdc"),
+      ["---", "title: Tone", "alwaysApply: true", "---", "body"].join("\n"),
+    );
+    await writeFile(
+      path.join(home, ".cursor", "skills-cursor", "builtin", "SKILL.md"),
+      ["---", "name: builtin", "---", "body"].join("\n"),
+    );
+    await writeFile(
+      path.join(workspaceRoot, ".cursor", "skills", "project", "SKILL.md"),
+      ["---", "name: project", "---", "body"].join("\n"),
+    );
+
+    const homeCatalog = await discoverCatalog(home);
+    const workspaceCatalog = await discoverCatalog(workspaceRoot);
+
+    expect(homeCatalog.skills.map((item) => item.id)).toEqual([
+      ".cursor/skills/personal/SKILL.md",
+    ]);
+    expect(homeCatalog.rules.map((item) => item.id)).toEqual([".cursor/rules/tone.mdc"]);
+    expect(workspaceCatalog.skills.map((item) => item.id)).toEqual([
+      ".cursor/skills/project/SKILL.md",
+    ]);
+  });
 });

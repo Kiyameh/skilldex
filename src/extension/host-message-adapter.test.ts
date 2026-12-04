@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Disposable, Webview } from "vscode";
-import { HOST_TO_WEBVIEW_MESSAGE_TYPES, WEBVIEW_TO_HOST_MESSAGE_TYPES } from "../shared/index.js";
+import {
+  HOST_TO_WEBVIEW_MESSAGE_TYPES,
+  USER_GLOBAL_CATALOG_ORIGIN_ID,
+  WEBVIEW_TO_HOST_MESSAGE_TYPES,
+  userGlobalCatalogOriginEntry,
+} from "../shared/index.js";
 import { discoverCatalog } from "./discover-catalog.js";
 import {
   startHostMessageHandling,
@@ -33,7 +38,12 @@ const DEFAULT_SETTINGS = {
   showLiveArea: true,
 };
 
-const EMPTY_WORKSPACE_FOLDERS = { folders: [], selectedId: null };
+const USER_HOME_PATH = "/tmp/user-home";
+const GLOBAL_ORIGIN = userGlobalCatalogOriginEntry(USER_HOME_PATH);
+const EMPTY_WORKSPACE_FOLDERS = {
+  folders: [GLOBAL_ORIGIN],
+  selectedId: USER_GLOBAL_CATALOG_ORIGIN_ID,
+};
 
 function handlingOptions(
   overrides: Partial<HostMessageAdapterOptions> = {},
@@ -423,7 +433,7 @@ describe("startHostMessageHandling", () => {
     const first = { id: "file:///tmp/first", name: "first", path: "/tmp/first" };
     const second = { id: "file:///tmp/second", name: "second", path: "/tmp/second" };
     const folders = [first, second];
-    let selectedId: string | null = first.id;
+    let selectedId = first.id;
     mockedDiscoverCatalog.mockResolvedValue({ skills: [], rules: [] });
     mockedSetItemEnabled.mockResolvedValue({ ok: true, item: SAMPLE_ITEM });
     mockedOpenCatalogItem.mockResolvedValue({ ok: true, id: SAMPLE_ITEM.id });
@@ -487,10 +497,91 @@ describe("startHostMessageHandling", () => {
     handling.dispose();
   });
 
+  it("uses the injected home for Globales catalog, toggle, and open", async () => {
+    const workspaceFolder = { id: "file:///tmp/first", name: "first", path: "/tmp/first" };
+    const folders = [workspaceFolder, GLOBAL_ORIGIN];
+    let selectedId = workspaceFolder.id;
+    const homeSkill = {
+      ...SAMPLE_ITEM,
+      id: ".cursor/skills/personal/SKILL.md",
+      path: `${USER_HOME_PATH}/.cursor/skills/personal/SKILL.md`,
+      title: "personal",
+    };
+    const workspaceSkill = {
+      ...SAMPLE_ITEM,
+      path: `${workspaceFolder.path}/.cursor/skills/demo/SKILL.md`,
+    };
+    mockedDiscoverCatalog.mockImplementation(async (root: string) => {
+      if (root === USER_HOME_PATH) return { skills: [homeSkill], rules: [] };
+      return { skills: [workspaceSkill], rules: [] };
+    });
+    mockedSetItemEnabled.mockResolvedValue({ ok: true, item: homeSkill });
+    mockedOpenCatalogItem.mockResolvedValue({ ok: true, id: homeSkill.id });
+
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        getWorkspaceRoot: () =>
+          selectedId === USER_GLOBAL_CATALOG_ORIGIN_ID ? USER_HOME_PATH : workspaceFolder.path,
+        getAiToolDirectory: () =>
+          selectedId === USER_GLOBAL_CATALOG_ORIGIN_ID ? ".cursor" : ".agents",
+        getWorkspaceFoldersSnapshot: () => ({ folders, selectedId }),
+        selectWorkspaceFolder: (id) => {
+          if (!folders.some((folder) => folder.id === id)) return;
+          selectedId = id;
+        },
+      }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.selectWorkspaceFolder,
+      id: USER_GLOBAL_CATALOG_ORIGIN_ID,
+    });
+
+    await vi.waitFor(() => {
+      expect(mockedDiscoverCatalog).toHaveBeenCalledWith(USER_HOME_PATH, ".cursor");
+    });
+    expect(posted).toContainEqual({
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.catalog,
+      skills: [homeSkill],
+      rules: [],
+    });
+    expect(posted).not.toContainEqual(
+      expect.objectContaining({
+        skills: [workspaceSkill],
+      }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.toggleEnabled,
+      id: homeSkill.id,
+      enabled: false,
+    });
+    await vi.waitFor(() => {
+      expect(mockedSetItemEnabled).toHaveBeenCalledWith(
+        USER_HOME_PATH,
+        homeSkill.id,
+        false,
+        ".cursor",
+      );
+    });
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openItem,
+      id: homeSkill.id,
+    });
+    await vi.waitFor(() => {
+      expect(mockedOpenCatalogItem).toHaveBeenCalledWith(USER_HOME_PATH, homeSkill.id, ".cursor");
+    });
+
+    handling.dispose();
+  });
+
   it("keeps the current root when the selected folder id is not open", async () => {
     const first = { id: "file:///tmp/first", name: "first", path: "/tmp/first" };
     const folders = [first];
-    let selectedId: string | null = first.id;
+    let selectedId = first.id;
     mockedDiscoverCatalog.mockResolvedValue({ skills: [], rules: [] });
     mockedSetItemEnabled.mockResolvedValue({ ok: true, item: SAMPLE_ITEM });
 

@@ -55,7 +55,11 @@ suite("SkillDex catalog live sync", () => {
       };
 
       const sync = startCatalogLiveSync({
-        getWorkspaceFolder: () => workspaceFolder,
+        getAnalysisRoot: () => ({
+          fsPath: workspaceFolder.uri.fsPath,
+          uri: workspaceFolder.uri,
+          useDefaultCursorDirectory: false,
+        }),
         createFileSystemWatcher: (base, globPattern) =>
           vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(base, globPattern)),
         debounceMs: CATALOG_LIVE_SYNC_DEBOUNCE_MS,

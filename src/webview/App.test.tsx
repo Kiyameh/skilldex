@@ -1,7 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HOST_TO_WEBVIEW_MESSAGE_TYPES, WEBVIEW_TO_HOST_MESSAGE_TYPES } from "../shared/index.js";
+import {
+  HOST_TO_WEBVIEW_MESSAGE_TYPES,
+  USER_GLOBAL_CATALOG_ORIGIN_ID,
+  USER_GLOBAL_CATALOG_ORIGIN_NAME,
+  WEBVIEW_TO_HOST_MESSAGE_TYPES,
+  userGlobalCatalogOriginEntry,
+} from "../shared/index.js";
 import { App } from "./App";
 
 const SAMPLE_SKILL = {
@@ -15,6 +21,8 @@ const SAMPLE_SKILL = {
 };
 
 const ACTIVATED_AT = "2026-10-30T10:08:00.000Z";
+
+const GLOBAL_ORIGIN = userGlobalCatalogOriginEntry("/tmp/home");
 
 const SAMPLE_RULE = {
   id: ".cursor/rules/example.mdc",
@@ -151,6 +159,28 @@ describe("App", () => {
 
     expect(within(main).getByText("No hay rules todavía")).toBeInTheDocument();
     expect(within(main).queryByText("No hay skills todavía")).not.toBeInTheDocument();
+  });
+
+  it("shows empty Skills and Rules when Globales has no items", () => {
+    render(<App />);
+
+    dispatchHostMessage({ type: HOST_TO_WEBVIEW_MESSAGE_TYPES.ready });
+    dispatchSettings();
+    dispatchHostMessage({
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
+      folders: [GLOBAL_ORIGIN],
+      selectedId: USER_GLOBAL_CATALOG_ORIGIN_ID,
+    });
+    dispatchHostMessage({
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.catalog,
+      skills: [],
+      rules: [],
+    });
+
+    expect(screen.getByRole("tablist", { name: "Catálogo" })).toBeInTheDocument();
+    expect(screen.getByText("No hay skills todavía")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    expect(screen.getByText("No hay rules todavía")).toBeInTheDocument();
   });
 
   it("does not mark handshake connected on catalog messages alone", () => {
@@ -429,36 +459,50 @@ describe("App", () => {
     });
   });
 
-  it("shows SkillDex and no folder choice when no workspace folder is open", () => {
+  it("shows Globales without a choice control when no workspace folder is open", () => {
     render(<App />);
     dispatchHostMessage({
       type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
-      folders: [],
-      selectedId: null,
+      folders: [GLOBAL_ORIGIN],
+      selectedId: USER_GLOBAL_CATALOG_ORIGIN_ID,
     });
 
-    const heading = screen.getByRole("heading", { name: "SkillDex" });
+    const heading = screen.getByRole("heading", { name: USER_GLOBAL_CATALOG_ORIGIN_NAME });
+    expect(heading).toHaveAttribute("title", GLOBAL_ORIGIN.path);
+    expect(heading).not.toHaveTextContent("SkillDex");
     expect(heading.previousElementSibling?.tagName).toBe("svg");
     expect(heading.querySelector("svg")).toBeNull();
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Carpeta de análisis/ })).not.toBeInTheDocument();
   });
 
-  it("shows the only folder name and its path without a choice control", () => {
+  it("offers a choice when a single workspace folder is open because Globales is present", () => {
     render(<App />);
     dispatchHostMessage({
       type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
-      folders: [{ id: "file:///tmp/only", name: "only", path: "/tmp/only" }],
+      folders: [
+        { id: "file:///tmp/only", name: "only", path: "/tmp/only" },
+        GLOBAL_ORIGIN,
+      ],
       selectedId: "file:///tmp/only",
     });
 
-    const heading = screen.getByRole("heading", { name: "only" });
-    expect(heading).toHaveAttribute("title", "/tmp/only");
-    expect(heading).not.toHaveTextContent("SkillDex");
-    expect(heading.previousElementSibling?.tagName).toBe("svg");
-    expect(heading.querySelector("svg")).toBeNull();
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Carpeta de análisis/ })).not.toBeInTheDocument();
+    const chooser = screen.getByRole("button", { name: "Carpeta de análisis: repo: only" });
+    expect(chooser).toHaveAttribute("title", "/tmp/only");
+    expect(chooser.closest("h1")?.previousElementSibling?.tagName).toBe("svg");
+
+    fireEvent.click(chooser);
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "repo: only",
+      USER_GLOBAL_CATALOG_ORIGIN_NAME,
+    ]);
+
+    fireEvent.click(options[1]!);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.selectWorkspaceFolder,
+      id: USER_GLOBAL_CATALOG_ORIGIN_ID,
+    });
   });
 
   it("lists every open root and asks the host to select the chosen folder", () => {
@@ -468,11 +512,12 @@ describe("App", () => {
       folders: [
         { id: "file:///tmp/alpha", name: "alpha", path: "/tmp/alpha" },
         { id: "file:///tmp/beta", name: "beta", path: "/repos/beta" },
+        GLOBAL_ORIGIN,
       ],
       selectedId: "file:///tmp/alpha",
     });
 
-    const chooser = screen.getByRole("button", { name: "Carpeta de análisis: alpha" });
+    const chooser = screen.getByRole("button", { name: "Carpeta de análisis: repo: alpha" });
     expect(chooser).toHaveAttribute("aria-haspopup", "listbox");
     expect(chooser).toHaveAttribute("title", "/tmp/alpha");
     expect(chooser).toHaveClass("cursor-pointer");
@@ -482,14 +527,18 @@ describe("App", () => {
     fireEvent.click(chooser);
 
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["alpha", "beta"]);
+    expect(options.map((option) => option.textContent)).toEqual([
+      "repo: alpha",
+      "repo: beta",
+      USER_GLOBAL_CATALOG_ORIGIN_NAME,
+    ]);
 
     fireEvent.click(options[1]!);
     expect(postMessage).toHaveBeenCalledWith({
       type: WEBVIEW_TO_HOST_MESSAGE_TYPES.selectWorkspaceFolder,
       id: "file:///tmp/beta",
     });
-    expect(screen.getByRole("button", { name: "Carpeta de análisis: beta" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Carpeta de análisis: repo: beta" })).toHaveAttribute(
       "title",
       "/repos/beta",
     );
@@ -504,6 +553,7 @@ describe("App", () => {
       folders: [
         { id: "file:///tmp/a", name: "alpha", path: "/tmp/a" },
         { id: "file:///tmp/b", name: "beta", path: "/tmp/b" },
+        GLOBAL_ORIGIN,
       ],
       selectedId: "file:///tmp/a",
     });
@@ -520,6 +570,7 @@ describe("App", () => {
       folders: [
         { id: "file:///tmp/a", name: "alpha", path: "/tmp/a" },
         { id: "file:///tmp/b", name: "beta", path: "/tmp/b" },
+        GLOBAL_ORIGIN,
       ],
       selectedId: "file:///tmp/b",
     });
@@ -680,6 +731,7 @@ describe("App", () => {
       folders: [
         { id: "file:///tmp/a", name: "a", path: "/tmp/a" },
         { id: "file:///tmp/b", name: "b", path: "/tmp/b" },
+        GLOBAL_ORIGIN,
       ],
       selectedId: "file:///tmp/a",
     });
@@ -701,6 +753,7 @@ describe("App", () => {
       folders: [
         { id: "file:///tmp/a", name: "a", path: "/tmp/a" },
         { id: "file:///tmp/b", name: "b", path: "/tmp/b" },
+        GLOBAL_ORIGIN,
       ],
       selectedId: "file:///tmp/b",
     });
