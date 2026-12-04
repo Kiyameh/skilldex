@@ -49,6 +49,9 @@ function handlingOptions(
     executeCommand: () => undefined,
     liveFeed: createLiveActivationFeed(),
     openSkillDocument: async () => undefined,
+    readSkillMessages: () => ({}),
+    saveSkillMessages: async () => undefined,
+    insertTextIntoChat: async () => undefined,
     ...overrides,
   };
 }
@@ -62,6 +65,7 @@ const INITIAL_LIVE_FEED_MESSAGE = {
 const SESSION_START_MESSAGES = [
   { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.ready },
   { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.settings, ...DEFAULT_SETTINGS },
+  { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages, messages: {} },
   { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders, ...EMPTY_WORKSPACE_FOLDERS },
   INITIAL_LIVE_FEED_MESSAGE,
 ];
@@ -731,3 +735,238 @@ function isSettingsMessage(message: unknown): boolean {
     message.type === HOST_TO_WEBVIEW_MESSAGE_TYPES.settings
   );
 }
+
+describe("launching skills and skill messages", () => {
+  const SKILL_MESSAGES_KEY = "skilldex.skillMessages";
+
+  function launchResultMessages(posted: unknown[]): unknown[] {
+    return posted.filter(
+      (message) =>
+        typeof message === "object" &&
+        message !== null &&
+        "type" in message &&
+        message.type === HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+    );
+  }
+
+  it("opens a chat with the composed text and reports success", async () => {
+    const insertTextIntoChat = vi.fn(async () => undefined);
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        insertTextIntoChat,
+        readSkillMessages: () => ({ "git-commit": "Por favor lanza [skill] con el nombre Andoni" }),
+      }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill, skillName: "git-commit" });
+
+    await vi.waitFor(() => {
+      expect(launchResultMessages(posted)).toEqual([
+        { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult, ok: true, skillName: "git-commit" },
+      ]);
+    });
+    expect(insertTextIntoChat).toHaveBeenCalledWith(
+      "Por favor lanza /git-commit con el nombre Andoni",
+    );
+
+    handling.dispose();
+  });
+
+  it("inserts the default message when the skill has no message", async () => {
+    const insertTextIntoChat = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(webview, handlingOptions({ insertTextIntoChat }));
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill, skillName: "git-commit" });
+
+    await vi.waitFor(() => {
+      expect(insertTextIntoChat).toHaveBeenCalledWith("Usa la skill /git-commit, por favor");
+    });
+
+    handling.dispose();
+  });
+
+  it("launches without an open workspace folder", async () => {
+    const insertTextIntoChat = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({ insertTextIntoChat, getWorkspaceRoot: () => undefined }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill, skillName: "git-commit" });
+
+    await vi.waitFor(() => {
+      expect(insertTextIntoChat).toHaveBeenCalledTimes(1);
+    });
+
+    handling.dispose();
+  });
+
+  it("reports a failure when the chat command rejects", async () => {
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        insertTextIntoChat: async () => {
+          throw new Error("command 'composer.focusComposer' not found");
+        },
+      }),
+    );
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill, skillName: "git-commit" });
+
+    await vi.waitFor(() => {
+      expect(launchResultMessages(posted)).toEqual([
+        {
+          type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+          ok: false,
+          skillName: "git-commit",
+          error: "command 'composer.focusComposer' not found",
+        },
+      ]);
+    });
+
+    handling.dispose();
+  });
+
+  it("ignores a launch request without a text skill name", () => {
+    const insertTextIntoChat = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(webview, handlingOptions({ insertTextIntoChat }));
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill });
+
+    expect(insertTextIntoChat).not.toHaveBeenCalled();
+
+    handling.dispose();
+  });
+
+  it("saves a message keeping the other skills' messages", async () => {
+    const saveSkillMessages = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        saveSkillMessages,
+        readSkillMessages: () => ({ other: "hola" }),
+      }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+      skillName: "git-commit",
+      message: "con el nombre Andoni",
+    });
+
+    await vi.waitFor(() => {
+      expect(saveSkillMessages).toHaveBeenCalledWith({
+        other: "hola",
+        "git-commit": "con el nombre Andoni",
+      });
+    });
+
+    handling.dispose();
+  });
+
+  it("removes the key when the saved message is empty", async () => {
+    const saveSkillMessages = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        saveSkillMessages,
+        readSkillMessages: () => ({ "git-commit": "viejo", other: "hola" }),
+      }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+      skillName: "git-commit",
+      message: "",
+    });
+
+    await vi.waitFor(() => {
+      expect(saveSkillMessages).toHaveBeenCalledWith({ other: "hola" });
+    });
+
+    handling.dispose();
+  });
+
+  it("ignores a save request with non-text fields", () => {
+    const saveSkillMessages = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(webview, handlingOptions({ saveSkillMessages }));
+
+    emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage, skillName: "git-commit" });
+
+    expect(saveSkillMessages).not.toHaveBeenCalled();
+
+    handling.dispose();
+  });
+
+  it("publishes the skill messages when the session starts and when the setting changes", () => {
+    let currentMessages: Record<string, string> = { "git-commit": "uno" };
+    let onConfigurationChange: ((event: SkilldexConfigurationChangeEvent) => void) | undefined;
+    const { webview, posted } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        readSkillMessages: () => currentMessages,
+        subscribeToConfigurationChanges: (listener) => {
+          onConfigurationChange = listener;
+          return { dispose: () => undefined };
+        },
+      }),
+    );
+
+    expect(posted).toContainEqual({
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+      messages: { "git-commit": "uno" },
+    });
+
+    currentMessages = { "git-commit": "dos" };
+    onConfigurationChange?.({
+      affectsConfiguration: (section) => section === "skilldex" || section === SKILL_MESSAGES_KEY,
+    });
+
+    expect(posted).toContainEqual({
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+      messages: { "git-commit": "dos" },
+    });
+
+    handling.dispose();
+  });
+
+  it("does not republish skill messages when another setting changes", () => {
+    let onConfigurationChange: ((event: SkilldexConfigurationChangeEvent) => void) | undefined;
+    const { webview, posted } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        subscribeToConfigurationChanges: (listener) => {
+          onConfigurationChange = listener;
+          return { dispose: () => undefined };
+        },
+      }),
+    );
+    const initialCount = posted.length;
+
+    onConfigurationChange?.({ affectsConfiguration: (section) => section === "skilldex" });
+
+    const republished = posted
+      .slice(initialCount)
+      .filter(
+        (message) =>
+          typeof message === "object" &&
+          message !== null &&
+          "type" in message &&
+          message.type === HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+      );
+    expect(republished).toEqual([]);
+
+    handling.dispose();
+  });
+});

@@ -11,7 +11,10 @@ import {
 import type { WatchFiles } from "./live-activation-intake.js";
 import type { LiveActivationPaths } from "./live-activation-paths.js";
 import { startLiveActivationsSession } from "./live-activations-session.js";
+import { insertTextIntoChat } from "./insert-text-into-chat.js";
+import { readSkillMessages } from "./read-skill-messages.js";
 import { readAiToolDirectory, readSkilldexSettings } from "./read-skilldex-settings.js";
+import { saveSkillMessages } from "./save-skill-messages.js";
 import type { SelectedWorkspaceFolder } from "./selected-workspace-folder.js";
 
 const watchFiles: WatchFiles = (baseDirectory, globPattern, onFileChanged) => {
@@ -82,6 +85,10 @@ export class DashboardViewProvider implements WebviewViewProvider {
       openSkillDocument: async (skillFilePath) => {
         await window.showTextDocument(Uri.file(skillFilePath));
       },
+      readSkillMessages: () =>
+        readSkillMessages(workspace.getConfiguration(SKILLDEX_CONFIGURATION_SECTION)),
+      saveSkillMessages,
+      insertTextIntoChat,
       onCatalogPublished: (catalog) => liveActivations.setCatalogSkills(catalog.skills),
     });
 

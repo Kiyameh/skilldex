@@ -6,22 +6,28 @@ import {
   type CatalogPayload,
   type HostToWebviewMessage,
   type LiveFeedSnapshot,
+  type SkillMessages,
   type SkilldexSettings,
+  type WebviewLaunchSkillMessage,
   type WebviewOpenItemMessage,
+  type WebviewSetSkillMessageMessage,
   type WebviewToHostMessage,
   type WebviewToggleEnabledMessage,
   type WorkspaceFolderSnapshot,
 } from "../shared/index.js";
 import { OPEN_NATIVE_SETTINGS_COMMAND, SKILLDEX_CONFIGURATION_SECTION } from "./constants.js";
+import { composeSkillLaunchText } from "./compose-skill-launch-text.js";
 import { discoverCatalog } from "./discover-catalog.js";
 import type { LiveActivationFeed } from "./live-activation-feed.js";
 import { openCatalogItem } from "./open-catalog-item.js";
 import { setItemEnabled } from "./set-item-enabled.js";
+import { withSkillMessage } from "./update-skill-message.js";
 
 const HANDSHAKE_RETRY_ATTEMPTS = 20;
 const HANDSHAKE_RETRY_INTERVAL_MS = 100;
 const MISSING_WORKSPACE_ERROR = "No workspace folder is open";
 const UNKNOWN_LIVE_ACTIVATION_ERROR = "Unknown live activation";
+const SKILL_MESSAGES_CONFIGURATION_KEY = `${SKILLDEX_CONFIGURATION_SECTION}.skillMessages`;
 
 export interface SkilldexConfigurationChangeEvent {
   affectsConfiguration: (section: string) => boolean;
@@ -40,6 +46,9 @@ export interface HostMessageAdapterOptions {
   executeCommand: (command: string, argument: string) => void;
   liveFeed: LiveActivationFeed;
   openSkillDocument: (skillFilePath: string) => Promise<void>;
+  readSkillMessages: () => SkillMessages;
+  saveSkillMessages: (messages: SkillMessages) => Promise<void>;
+  insertTextIntoChat: (text: string) => Promise<void>;
   onCatalogPublished?: (catalog: CatalogPayload) => void;
 }
 
@@ -61,6 +70,13 @@ function postSettings(webview: Webview, settings: SkilldexSettings): void {
     showSkills: settings.showSkills,
     showRules: settings.showRules,
     showLiveArea: settings.showLiveArea,
+  });
+}
+
+function postSkillMessages(webview: Webview, messages: SkillMessages): void {
+  postHostMessage(webview, {
+    type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+    messages,
   });
 }
 
@@ -214,6 +230,48 @@ async function replyToOpenLiveActivation(
   }
 }
 
+async function replyToLaunchSkill(
+  webview: Webview,
+  options: HostMessageAdapterOptions,
+  message: WebviewLaunchSkillMessage,
+): Promise<void> {
+  const { skillName } = message;
+  const text = composeSkillLaunchText(skillName, options.readSkillMessages()[skillName]);
+
+  try {
+    await options.insertTextIntoChat(text);
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+      ok: true,
+      skillName,
+    });
+  } catch (error: unknown) {
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+      ok: false,
+      skillName,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+async function saveSkillMessage(
+  options: HostMessageAdapterOptions,
+  message: WebviewSetSkillMessageMessage,
+): Promise<void> {
+  const nextMessages = withSkillMessage(
+    options.readSkillMessages(),
+    message.skillName,
+    message.message,
+  );
+
+  try {
+    await options.saveSkillMessages(nextMessages);
+  } catch (error: unknown) {
+    console.warn("SkillDex could not save the skill message", error);
+  }
+}
+
 export function startHostMessageHandling(
   webview: Webview,
   options: HostMessageAdapterOptions,
@@ -279,6 +337,16 @@ export function startHostMessageHandling(
       return;
     }
 
+    if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill) {
+      void replyToLaunchSkill(webview, options, message);
+      return;
+    }
+
+    if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage) {
+      void saveSkillMessage(options, message);
+      return;
+    }
+
     if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.openSettings)
       options.executeCommand(OPEN_NATIVE_SETTINGS_COMMAND, `@ext:${options.extensionId}`);
   });
@@ -286,6 +354,8 @@ export function startHostMessageHandling(
   const configurationSubscription = options.subscribeToConfigurationChanges((event) => {
     if (!event.affectsConfiguration(SKILLDEX_CONFIGURATION_SECTION)) return;
     postSettings(webview, options.readSettings());
+    if (event.affectsConfiguration(SKILL_MESSAGES_CONFIGURATION_KEY))
+      postSkillMessages(webview, options.readSkillMessages());
   });
 
   const liveFeedSubscription = options.liveFeed.onDidChange((snapshot) => {
@@ -296,6 +366,7 @@ export function startHostMessageHandling(
     sendHostReady();
     if (handshakeCompleted) return;
     postSettings(webview, options.readSettings());
+    postSkillMessages(webview, options.readSkillMessages());
     postWorkspaceFolders(webview, options.getWorkspaceFoldersSnapshot());
     postLiveFeed(webview, options.liveFeed.getSnapshot());
   };
