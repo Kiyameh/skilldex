@@ -1,8 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import raccoonImage from "../../media/racoon.png";
+import { AddMenu, type CreationMode } from "./add-menu";
 import { CatalogTabs } from "./catalog-tabs";
 import { ChevronDownIcon } from "./chevron-down-icon";
 import { ConnectionBadge } from "./connection-badge";
+import { CreateRuleForm } from "./create-rule-form";
+import { CreateSkillForm } from "./create-skill-form";
+import {
+  ruleCreationOriginSentence,
+  skillCreationOriginSentence,
+} from "./creation-origin-copy";
 import { filterCatalogItems } from "./filter-catalog-items";
 import { requestOpenSettings, requestSetSkillMessage } from "./host-message-bridge";
 import { SearchIcon } from "./search-icon";
@@ -10,6 +17,7 @@ import { SettingsIcon } from "./settings-icon";
 import { SkillDexLogo } from "./skilldex-logo";
 import { useCatalog } from "./use-catalog";
 import { useHostHandshake } from "./use-host-handshake";
+import { useCreateCatalogItem } from "./use-create-catalog-item";
 import { useLaunchSkill } from "./use-launch-skill";
 import { useLiveFeed } from "./use-live-feed";
 import { useSkilldexSettings } from "./use-skilldex-settings";
@@ -36,6 +44,8 @@ export function App() {
   const liveFeed = useLiveFeed();
   const skillMessages = useSkillMessages();
   const { launchError, launchSkill } = useLaunchSkill();
+  const { createError, createCatalogItem } = useCreateCatalogItem();
+  const [creationMode, setCreationMode] = useState<CreationMode | null>(null);
   const {
     catalog,
     toggleError,
@@ -46,7 +56,8 @@ export function App() {
     openLiveActivation,
     resetForFolderChange,
   } = useCatalog(handshakeStatus);
-  const actionError = toggleError ?? openError ?? launchError;
+  const actionError = toggleError ?? openError ?? launchError ?? createError;
+  const isCreating = creationMode !== null;
   const [query, setQuery] = useState("");
   const [folderListOpen, setFolderListOpen] = useState(false);
   const previousSelectedIdRef = useRef<string | null>(null);
@@ -121,6 +132,7 @@ export function App() {
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <AddMenu onChoose={setCreationMode} />
             <button
               type="button"
               aria-label={SETTINGS_BUTTON_LABEL}
@@ -132,17 +144,19 @@ export function App() {
             <ConnectionBadge status={handshakeStatus} />
           </div>
         </div>
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 opacity-70" />
-          <input
-            type="text"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={SEARCH_FIELD_LABEL}
-            aria-label={SEARCH_FIELD_LABEL}
-            className="w-full rounded-full border-0 bg-transparent py-1 pr-3 pl-9 text-sm font-medium text-foreground outline-1 outline-(--vscode-input-background,#3c3c3c)"
-          />
-        </div>
+        {isCreating ? null : (
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 opacity-70" />
+            <input
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={SEARCH_FIELD_LABEL}
+              aria-label={SEARCH_FIELD_LABEL}
+              className="w-full rounded-full border-0 bg-transparent py-1 pr-3 pl-9 text-sm font-medium text-foreground outline-1 outline-(--vscode-input-background,#3c3c3c)"
+            />
+          </div>
+        )}
       </header>
       <main
         className="flex min-h-0 flex-1 flex-col gap-3 px-4 py-3"
@@ -153,12 +167,33 @@ export function App() {
             {actionError}
           </p>
         ) : null}
-        {waitingForCatalog ? (
+        {isCreating && creationMode === "skill" ? (
+          <CreateSkillForm
+            originSentence={skillCreationOriginSentence(selectedFolder)}
+            onClose={() => setCreationMode(null)}
+            onSubmit={(fields) => {
+              createCatalogItem({ kind: "skill", ...fields });
+              setCreationMode(null);
+            }}
+          />
+        ) : null}
+        {isCreating && creationMode === "rule" ? (
+          <CreateRuleForm
+            originSentence={ruleCreationOriginSentence(selectedFolder)}
+            rules={catalog?.rules ?? []}
+            onClose={() => setCreationMode(null)}
+            onSubmit={(fields) => {
+              createCatalogItem({ kind: "rule", ...fields });
+              setCreationMode(null);
+            }}
+          />
+        ) : null}
+        {isCreating ? null : waitingForCatalog ? (
           <p className="m-0 text-xs opacity-80" aria-live="polite">
             {CATALOG_WAITING_LABEL}
           </p>
         ) : null}
-        {bothSectionsHidden ? (
+        {isCreating ? null : bothSectionsHidden ? (
           <div className="flex flex-col items-start gap-3">
             <p className="m-0 text-xs opacity-80">{NO_PANELS_MESSAGE}</p>
             <img src={raccoonImage} alt={RACCOON_LABEL} className="w-40" />
@@ -171,7 +206,7 @@ export function App() {
             </button>
           </div>
         ) : null}
-        {settings !== undefined && catalog !== undefined && !bothSectionsHidden ? (
+        {isCreating || settings === undefined || catalog === undefined || bothSectionsHidden ? null : (
           <CatalogTabs
             skills={filterCatalogItems(catalog.skills, query, "skill")}
             rules={filterCatalogItems(catalog.rules, query, "rule")}
@@ -189,7 +224,7 @@ export function App() {
             liveFeed={liveFeed}
             onOpenLiveActivation={openLiveActivation}
           />
-        ) : null}
+        )}
       </main>
     </div>
   );

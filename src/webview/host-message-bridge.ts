@@ -3,6 +3,7 @@ import {
   WEBVIEW_TO_HOST_MESSAGE_TYPES,
   isHostToWebviewMessage,
   type HostToWebviewMessage,
+  type WebviewCreateCatalogItemMessage,
   type WebviewToHostMessage,
 } from "../shared/index.js";
 import { getVsCodeApi } from "./vscode-api";
@@ -66,4 +67,8 @@ export function requestLaunchSkill(skillName: string): void {
 
 export function requestSetSkillMessage(skillName: string, message: string): void {
   postToHost({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage, skillName, message });
+}
+
+export function requestCreateCatalogItem(message: WebviewCreateCatalogItemMessage): void {
+  postToHost(message);
 }

@@ -321,8 +321,11 @@ describe("App", () => {
     expect(header).not.toBeNull();
     if (header === null) return;
     expect(header.querySelector("label")).toBeNull();
-    expect(within(header).getAllByRole("button")).toHaveLength(1);
-    expect(within(header).getByRole("button", { name: "Configuración" })).toBeInTheDocument();
+    const headerButtons = within(header).getAllByRole("button");
+    expect(headerButtons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Añadir +",
+      "Configuración",
+    ]);
     expect(searchField.previousElementSibling?.tagName).toBe("svg");
     expect(searchField).toHaveClass("pl-9");
   });
@@ -435,6 +438,7 @@ describe("App", () => {
     });
 
     expect(screen.getByRole("button", { name: "Configuración" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Añadir +" })).toBeInTheDocument();
   });
 
   it("shows the raccoon empty state when both sections are hidden", () => {
@@ -457,6 +461,7 @@ describe("App", () => {
     expect(postMessage).toHaveBeenCalledWith({
       type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openSettings,
     });
+    expect(screen.getByRole("button", { name: "Añadir +" })).toBeInTheDocument();
   });
 
   it("shows Globales without a choice control when no workspace folder is open", () => {
@@ -840,6 +845,167 @@ describe("App", () => {
         skillName: "demo-skill",
         message: "Por favor lanza [skill]",
       });
+    });
+  });
+
+  describe("create catalog item form", () => {
+    const WORKSPACE_FOLDER = {
+      id: "file:///tmp/skilldex",
+      name: "skilldex",
+      path: "/tmp/skilldex",
+    };
+
+    function dispatchWorkspaceOrigin(): void {
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
+        folders: [WORKSPACE_FOLDER, GLOBAL_ORIGIN],
+        selectedId: WORKSPACE_FOLDER.id,
+      });
+    }
+
+    function dispatchGlobalOrigin(): void {
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
+        folders: [WORKSPACE_FOLDER, GLOBAL_ORIGIN],
+        selectedId: USER_GLOBAL_CATALOG_ORIGIN_ID,
+      });
+    }
+
+    function openAddMenu(): void {
+      fireEvent.click(screen.getByRole("button", { name: "Añadir +" }));
+    }
+
+    it("opens Skill and Regla from Añadir to the left of settings", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      const addButton = screen.getByRole("button", { name: "Añadir +" });
+      const header = addButton.closest("header");
+      expect(header).not.toBeNull();
+      if (header === null) return;
+      const buttons = within(header).getAllByRole("button");
+      const addIndex = buttons.findIndex((button) => button.getAttribute("aria-label") === "Añadir +");
+      const settingsIndex = buttons.findIndex(
+        (button) => button.getAttribute("aria-label") === "Configuración",
+      );
+      expect(addIndex).toBeGreaterThanOrEqual(0);
+      expect(settingsIndex).toBeGreaterThan(addIndex);
+
+      openAddMenu();
+      expect(screen.getByRole("option", { name: "Skill" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Regla" })).toBeInTheDocument();
+    });
+
+    it("shows workspace and global origin copy on the skill form and validates kebab-case", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      dispatchWorkspaceOrigin();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+
+      expect(screen.getByText("Vas a crear una skill en el repositorio skilldex")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText("Nombre de la skill"), {
+        target: { value: "Git-Commit" },
+      });
+      fireEvent.change(screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la skill/u), {
+        target: { value: "Crea commits" },
+      });
+      expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeDisabled();
+      expect(screen.getByRole("alert")).toHaveTextContent("kebab-case");
+
+      fireEvent.change(screen.getByLabelText("Nombre de la skill"), {
+        target: { value: "git-commit" },
+      });
+      expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeEnabled();
+
+      dispatchGlobalOrigin();
+      expect(screen.getByText("Vas a crear una skill global")).toBeInTheDocument();
+    });
+
+    it("does not send a create request when Cerrar is used", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+
+      expect(screen.queryByLabelText("Nombre de la skill")).not.toBeInTheDocument();
+      expect(postMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem }),
+      );
+    });
+
+    it("lists existing rules and submits __new__ by default", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      dispatchWorkspaceOrigin();
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Regla" }));
+
+      expect(
+        screen.getByText("Vas a crear una regla nueva en el repositorio skilldex"),
+      ).toBeInTheDocument();
+      const fileSelect = screen.getByLabelText("¿Dónde quieres ponerla?");
+      expect(fileSelect).toHaveDisplayValue("Nuevo archivo de reglas");
+      expect(within(fileSelect).getByRole("option", { name: "example-rule" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText("Nombre de la regla"), { target: { value: "Tone" } });
+      fireEvent.change(screen.getByLabelText("Nombre del nuevo archivo"), {
+        target: { value: "tone.mdc" },
+      });
+      fireEvent.change(
+        screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la regla/u),
+        { target: { value: "Ajusta el tono" } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Enviar al chat" }));
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+        kind: "rule",
+        ruleName: "Tone",
+        ruleFile: "__new__",
+        newFileName: "tone.mdc",
+        description: "Ajusta el tono",
+      });
+    });
+
+    it("hides search, catalog, live and raccoon while creating, then closes and shows a host error", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.liveFeed,
+        watching: true,
+        chips: [],
+      });
+      openAddMenu();
+      fireEvent.click(screen.getByRole("option", { name: "Skill" }));
+
+      expect(screen.queryByRole("textbox", { name: "Encuentra algo..." })).not.toBeInTheDocument();
+      expect(screen.queryByRole("article", { name: "demo-skill" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Live" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("img", { name: "Mapache" })).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Nombre de la skill"), {
+        target: { value: "git-commit" },
+      });
+      fireEvent.change(screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la skill/u), {
+        target: { value: "Crea commits" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar al chat" }));
+
+      expect(screen.queryByLabelText("Nombre de la skill")).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Encuentra algo..." })).toBeInTheDocument();
+
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+        ok: false,
+        kind: "skill",
+        error: "command not found",
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent("command not found");
     });
   });
 });

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WEBVIEW_TO_HOST_MESSAGE_TYPES } from "../shared/index.js";
-import { requestLaunchSkill, requestSetSkillMessage } from "./host-message-bridge";
+import {
+  requestCreateCatalogItem,
+  requestLaunchSkill,
+  requestSetSkillMessage,
+} from "./host-message-bridge";
 
 const postMessage = vi.fn();
 
@@ -33,6 +37,44 @@ describe("host message bridge skill requests", () => {
       type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
       skillName: "git-commit",
       message: "con el nombre Andoni",
+    });
+  });
+
+  it("posts a typed skill create request", () => {
+    requestCreateCatalogItem({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "skill",
+      skillName: "git-commit",
+      invocation: "auto",
+      description: "Crea commits",
+    });
+
+    expect(postMessage).toHaveBeenCalledWith({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "skill",
+      skillName: "git-commit",
+      invocation: "auto",
+      description: "Crea commits",
+    });
+  });
+
+  it("posts a typed rule create request", () => {
+    requestCreateCatalogItem({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "rule",
+      ruleName: "Tone",
+      ruleFile: "__new__",
+      newFileName: "tone.mdc",
+      description: "Ajusta el tono",
+    });
+
+    expect(postMessage).toHaveBeenCalledWith({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "rule",
+      ruleName: "Tone",
+      ruleFile: "__new__",
+      newFileName: "tone.mdc",
+      description: "Ajusta el tono",
     });
   });
 });
