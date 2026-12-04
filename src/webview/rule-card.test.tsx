@@ -94,4 +94,11 @@ describe("RuleCard", () => {
 
     expect(onOpenItem).toHaveBeenCalledWith(rule);
   });
+
+  it("does not show the skill launch controls", () => {
+    render(<RuleCard item={buildRule()} onToggleEnabled={vi.fn()} onOpenItem={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: "Enviar al chat" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar msg" })).not.toBeInTheDocument();
+  });
 });

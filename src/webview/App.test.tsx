@@ -233,7 +233,7 @@ describe("App", () => {
     connectAndLoadCatalog();
 
     const skillCard = screen.getByRole("article", { name: "demo-skill" });
-    fireEvent.click(within(skillCard).getByRole("button", { name: "Editar" }));
+    fireEvent.click(within(skillCard).getByRole("button", { name: "Editar Skill" }));
 
     expect(postMessage).toHaveBeenCalledWith({
       type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openItem,
@@ -261,7 +261,7 @@ describe("App", () => {
     connectAndLoadCatalog();
 
     const skillCard = screen.getByRole("article", { name: "demo-skill" });
-    fireEvent.click(within(skillCard).getByRole("button", { name: "Editar" }));
+    fireEvent.click(within(skillCard).getByRole("button", { name: "Editar Skill" }));
 
     act(() => {
       window.dispatchEvent(
@@ -712,5 +712,81 @@ describe("App", () => {
 
     const chipList = screen.getByRole("list", { name: "Activaciones de skills" });
     expect(within(chipList).getByText("demo-skill")).toBeInTheDocument();
+  });
+
+  describe("launching skills", () => {
+    it("requests the launch for the clicked skill", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      postMessage.mockClear();
+
+      fireEvent.click(screen.getByRole("button", { name: "Enviar al chat" }));
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill,
+        skillName: "demo-skill",
+      });
+    });
+
+    it("shows a failed launch in the alert area and clears it on the next success", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: false,
+        skillName: "demo-skill",
+        error: "command not found",
+      });
+
+      expect(screen.getByRole("alert")).toHaveTextContent("command not found");
+
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: true,
+        skillName: "demo-skill",
+      });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows nothing after a successful launch", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: true,
+        skillName: "demo-skill",
+      });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("skill default messages", () => {
+    it("fills the popover from the host snapshot and saves the edit", () => {
+      render(<App />);
+      connectAndLoadCatalog();
+      dispatchHostMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+        messages: { "demo-skill": "con el nombre Andoni" },
+      });
+      postMessage.mockClear();
+
+      fireEvent.click(screen.getByRole("button", { name: "Editar msg" }));
+      expect(screen.getByLabelText("Mensaje por defecto")).toHaveValue("con el nombre Andoni");
+
+      fireEvent.change(screen.getByLabelText("Mensaje por defecto"), {
+        target: { value: "Por favor lanza [skill]" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+        skillName: "demo-skill",
+        message: "Por favor lanza [skill]",
+      });
+    });
   });
 });

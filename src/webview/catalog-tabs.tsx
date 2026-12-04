@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import type { CatalogItem } from "../shared/index.js";
+import type { CatalogItem, SkillMessages } from "../shared/index.js";
 import { RulesSection } from "./rules-section";
 import { SkillsPanel } from "./skills-panel";
 import type { UseLiveFeedResult } from "./use-live-feed";
@@ -26,6 +26,9 @@ interface CatalogTabsProps {
   showLiveArea: boolean;
   onToggleEnabled: (item: CatalogItem, nextEnabled: boolean) => void;
   onOpenItem: (item: CatalogItem) => void;
+  skillMessages: SkillMessages;
+  onLaunchSkill: (skillName: string) => void;
+  onSaveSkillMessage: (skillName: string, message: string) => void;
   pendingToggleIds?: ReadonlySet<string> | undefined;
   liveFeed: UseLiveFeedResult;
   onOpenLiveActivation: (id: string) => void;
@@ -59,6 +62,9 @@ export function CatalogTabs({
   showLiveArea,
   onToggleEnabled,
   onOpenItem,
+  skillMessages,
+  onLaunchSkill,
+  onSaveSkillMessage,
   pendingToggleIds,
   liveFeed,
   onOpenLiveActivation,
@@ -72,6 +78,9 @@ export function CatalogTabs({
       unfilteredCount={unfilteredSkillsCount}
       onToggleEnabled={onToggleEnabled}
       onOpenItem={onOpenItem}
+      skillMessages={skillMessages}
+      onLaunchSkill={onLaunchSkill}
+      onSaveSkillMessage={onSaveSkillMessage}
       pendingToggleIds={pendingToggleIds}
       showLiveArea={showLiveArea}
       liveFeed={liveFeed}

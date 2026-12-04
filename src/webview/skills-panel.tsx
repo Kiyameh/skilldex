@@ -1,4 +1,4 @@
-import type { CatalogItem } from "../shared/index.js";
+import type { CatalogItem, SkillMessages } from "../shared/index.js";
 import { LiveBlock } from "./live-block";
 import { SkillsSection } from "./skills-section";
 import type { UseLiveFeedResult } from "./use-live-feed";
@@ -8,6 +8,9 @@ interface SkillsPanelProps {
   unfilteredCount: number;
   onToggleEnabled: (item: CatalogItem, nextEnabled: boolean) => void;
   onOpenItem: (item: CatalogItem) => void;
+  skillMessages: SkillMessages;
+  onLaunchSkill: (skillName: string) => void;
+  onSaveSkillMessage: (skillName: string, message: string) => void;
   pendingToggleIds?: ReadonlySet<string> | undefined;
   showLiveArea: boolean;
   liveFeed: UseLiveFeedResult;

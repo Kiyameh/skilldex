@@ -1,4 +1,4 @@
-import type { CatalogItem } from "../shared/index.js";
+import type { CatalogItem, SkillMessages } from "../shared/index.js";
 import { groupSkillsByCategory } from "./group-skills-by-category";
 import { SkillCard } from "./skill-card";
 
@@ -7,6 +7,9 @@ interface SkillsSectionProps {
   unfilteredCount: number;
   onToggleEnabled: (item: CatalogItem, nextEnabled: boolean) => void;
   onOpenItem: (item: CatalogItem) => void;
+  skillMessages: SkillMessages;
+  onLaunchSkill: (skillName: string) => void;
+  onSaveSkillMessage: (skillName: string, message: string) => void;
   pendingToggleIds?: ReadonlySet<string> | undefined;
 }
 
@@ -18,6 +21,9 @@ export function SkillsSection({
   unfilteredCount,
   onToggleEnabled,
   onOpenItem,
+  skillMessages,
+  onLaunchSkill,
+  onSaveSkillMessage,
   pendingToggleIds,
 }: SkillsSectionProps) {
   const isEmpty = skills.length === 0;
@@ -44,6 +50,9 @@ export function SkillsSection({
                         item={skill}
                         onToggleEnabled={onToggleEnabled}
                         onOpenItem={onOpenItem}
+                        defaultMessage={skillMessages[skill.title ?? skill.id]}
+                        onLaunchSkill={onLaunchSkill}
+                        onSaveSkillMessage={onSaveSkillMessage}
                         toggleDisabled={pendingToggleIds?.has(skill.id) ?? false}
                       />
                     </li>

@@ -45,6 +45,9 @@ function renderTabs(
       showLiveArea={overrides.showLiveArea ?? true}
       onToggleEnabled={vi.fn()}
       onOpenItem={vi.fn()}
+      skillMessages={{}}
+      onLaunchSkill={vi.fn()}
+      onSaveSkillMessage={vi.fn()}
       onOpenLiveActivation={vi.fn()}
       liveFeed={{
         watching: true,

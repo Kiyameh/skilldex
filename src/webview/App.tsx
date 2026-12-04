@@ -4,14 +4,16 @@ import { CatalogTabs } from "./catalog-tabs";
 import { ChevronDownIcon } from "./chevron-down-icon";
 import { ConnectionBadge } from "./connection-badge";
 import { filterCatalogItems } from "./filter-catalog-items";
-import { requestOpenSettings } from "./host-message-bridge";
+import { requestOpenSettings, requestSetSkillMessage } from "./host-message-bridge";
 import { SearchIcon } from "./search-icon";
 import { SettingsIcon } from "./settings-icon";
 import { SkillDexLogo } from "./skilldex-logo";
 import { useCatalog } from "./use-catalog";
 import { useHostHandshake } from "./use-host-handshake";
+import { useLaunchSkill } from "./use-launch-skill";
 import { useLiveFeed } from "./use-live-feed";
 import { useSkilldexSettings } from "./use-skilldex-settings";
+import { useSkillMessages } from "./use-skill-messages";
 import { useWorkspaceFolders } from "./use-workspace-folders";
 import { workspaceFolderOptionLabel } from "./workspace-folder-option-label";
 
@@ -32,6 +34,8 @@ export function App() {
   const settings = useSkilldexSettings();
   const { folders, selectedId, selectFolder } = useWorkspaceFolders();
   const liveFeed = useLiveFeed();
+  const skillMessages = useSkillMessages();
+  const { launchError, launchSkill } = useLaunchSkill();
   const {
     catalog,
     toggleError,
@@ -42,7 +46,7 @@ export function App() {
     openLiveActivation,
     resetForFolderChange,
   } = useCatalog(handshakeStatus);
-  const actionError = toggleError ?? openError;
+  const actionError = toggleError ?? openError ?? launchError;
   const [query, setQuery] = useState("");
   const [folderListOpen, setFolderListOpen] = useState(false);
   const previousSelectedIdRef = useRef<string | null>(null);
@@ -176,6 +180,9 @@ export function App() {
             showLiveArea={settings.showLiveArea}
             onToggleEnabled={toggleItemEnabled}
             onOpenItem={openItem}
+            skillMessages={skillMessages}
+            onLaunchSkill={launchSkill}
+            onSaveSkillMessage={requestSetSkillMessage}
             pendingToggleIds={pendingToggleIds}
             liveFeed={liveFeed}
             onOpenLiveActivation={openLiveActivation}
