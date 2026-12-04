@@ -86,6 +86,16 @@
           "scope": "window",
           "order": 4,
           "description": "Directorio, relativo a la carpeta del workspace, donde SkillDex busca rules y skills. Por defecto, .cursor."
+        },
+        "skilldex.skillMessages": {
+          "type": "object",
+          "default": {},
+          "scope": "application",
+          "order": 5,
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Mensaje por defecto de cada skill al lanzarla desde SkillDex. Usa la clave [skill] donde quieras que se introduzca la llamada a la skill."
         }
       }
     }
