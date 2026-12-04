@@ -486,10 +486,7 @@ describe("App", () => {
     render(<App />);
     dispatchHostMessage({
       type: HOST_TO_WEBVIEW_MESSAGE_TYPES.workspaceFolders,
-      folders: [
-        { id: "file:///tmp/only", name: "only", path: "/tmp/only" },
-        GLOBAL_ORIGIN,
-      ],
+      folders: [{ id: "file:///tmp/only", name: "only", path: "/tmp/only" }, GLOBAL_ORIGIN],
       selectedId: "file:///tmp/only",
     });
 
@@ -884,7 +881,9 @@ describe("App", () => {
       expect(header).not.toBeNull();
       if (header === null) return;
       const buttons = within(header).getAllByRole("button");
-      const addIndex = buttons.findIndex((button) => button.getAttribute("aria-label") === "Añadir +");
+      const addIndex = buttons.findIndex(
+        (button) => button.getAttribute("aria-label") === "Añadir +",
+      );
       const settingsIndex = buttons.findIndex(
         (button) => button.getAttribute("aria-label") === "Configuración",
       );
@@ -903,7 +902,9 @@ describe("App", () => {
       openAddMenu();
       fireEvent.click(screen.getByRole("option", { name: "Skill" }));
 
-      expect(screen.getByText("Vas a crear una skill en el repositorio skilldex")).toBeInTheDocument();
+      expect(
+        screen.getByText("Vas a crear una skill en el repositorio skilldex"),
+      ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeDisabled();
       expect(screen.getByText("skill-creation-wizard")).toBeInTheDocument();
       expect(screen.getByText(/para ayudarte en la creación de la skill/u)).toBeInTheDocument();
@@ -911,9 +912,12 @@ describe("App", () => {
       fireEvent.change(screen.getByLabelText("Nombre de la skill"), {
         target: { value: "Git-Commit" },
       });
-      fireEvent.change(screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la skill/u), {
-        target: { value: "Crea commits" },
-      });
+      fireEvent.change(
+        screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la skill/u),
+        {
+          target: { value: "Crea commits" },
+        },
+      );
       expect(screen.getByRole("button", { name: "Enviar al chat" })).toBeDisabled();
       expect(screen.getByRole("alert")).toHaveTextContent("kebab-case");
 
@@ -1010,9 +1014,12 @@ describe("App", () => {
       fireEvent.change(screen.getByLabelText("Nombre de la skill"), {
         target: { value: "git-commit" },
       });
-      fireEvent.change(screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la skill/u), {
-        target: { value: "Crea commits" },
-      });
+      fireEvent.change(
+        screen.getByLabelText(/Describe en un par de párrafos lo que debería hacer la skill/u),
+        {
+          target: { value: "Crea commits" },
+        },
+      );
       fireEvent.click(screen.getByRole("button", { name: "Enviar al chat" }));
 
       expect(screen.queryByLabelText("Nombre de la skill")).not.toBeInTheDocument();

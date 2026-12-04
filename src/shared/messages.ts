@@ -177,8 +177,7 @@ export type HostCreateCatalogItemResultFailureMessage = {
 };
 
 export type HostCreateCatalogItemResultMessage =
-  | HostCreateCatalogItemResultSuccessMessage
-  | HostCreateCatalogItemResultFailureMessage;
+  HostCreateCatalogItemResultSuccessMessage | HostCreateCatalogItemResultFailureMessage;
 
 export type HostOpenCreationWizardResultSuccessMessage = {
   type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["openCreationWizardResult"];
@@ -194,8 +193,7 @@ export type HostOpenCreationWizardResultFailureMessage = {
 };
 
 export type HostOpenCreationWizardResultMessage =
-  | HostOpenCreationWizardResultSuccessMessage
-  | HostOpenCreationWizardResultFailureMessage;
+  HostOpenCreationWizardResultSuccessMessage | HostOpenCreationWizardResultFailureMessage;
 
 export type HostResetCreationWizardResultSuccessMessage = {
   type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["resetCreationWizardResult"];
@@ -211,8 +209,7 @@ export type HostResetCreationWizardResultFailureMessage = {
 };
 
 export type HostResetCreationWizardResultMessage =
-  | HostResetCreationWizardResultSuccessMessage
-  | HostResetCreationWizardResultFailureMessage;
+  HostResetCreationWizardResultSuccessMessage | HostResetCreationWizardResultFailureMessage;
 
 export type HostToWebviewMessage =
   | HostReadyMessage

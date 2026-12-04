@@ -8,8 +8,7 @@ import {
 import { requestCreateCatalogItem, subscribeToHostMessages } from "./host-message-bridge";
 
 export type CreateCatalogItemPayload =
-  | Omit<WebviewCreateSkillMessage, "type">
-  | Omit<WebviewCreateRuleMessage, "type">;
+  Omit<WebviewCreateSkillMessage, "type"> | Omit<WebviewCreateRuleMessage, "type">;
 
 export interface UseCreateCatalogItemResult {
   createError: string | undefined;

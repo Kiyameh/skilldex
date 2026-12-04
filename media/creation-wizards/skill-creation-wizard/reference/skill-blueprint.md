@@ -21,12 +21,12 @@ No copies esta sección (ni el ejemplo del final) al usuario.
 
 Si constan, cópialos. No pidas confirmación ni variantes.
 
-| Parámetro | Dónde va en B |
-| --- | --- |
-| `nombre_skill` | Identidad |
-| `scope` | Identidad; de él se deriva la ruta |
+| Parámetro         | Dónde va en B                                               |
+| ----------------- | ----------------------------------------------------------- |
+| `nombre_skill`    | Identidad                                                   |
+| `scope`           | Identidad; de él se deriva la ruta                          |
 | `modo_invocacion` | Identidad (`auto` \| `manual`). No lo repitas en Activación |
-| `brief_inicial` | Identidad |
+| `brief_inicial`   | Identidad                                                   |
 
 ### Ruta de destino (derivar, no preguntar)
 
@@ -43,10 +43,10 @@ Si constan, cópialos. No pidas confirmación ni variantes.
 
 Cada fila de Cobertura: `resuelto` | `no_aplica` | `ungrillable` (mapa 1:1 con contexto-necesario).
 
-| Marca | Cuerpo del bloque |
-| --- | --- |
-| `resuelto` | Todos los campos de ese bloque |
-| `no_aplica` | Omite el cuerpo. En Cobertura, una frase de por qué |
+| Marca         | Cuerpo del bloque                                                                    |
+| ------------- | ------------------------------------------------------------------------------------ |
+| `resuelto`    | Todos los campos de ese bloque                                                       |
+| `no_aplica`   | Omite el cuerpo. En Cobertura, una frase de por qué                                  |
 | `ungrillable` | Cuerpo mínimo o vacío; la decisión va a **Ungrillable**. No reabrir en la entrevista |
 
 Con `continuar`, bloques presentes: Identidad, Encaje, Activación y disparo, Contrato, Flujo y libertad, Recursos, Guardrails, Caso habitual, Ungrillable, Cobertura. Sin `## Aborto`.

@@ -22,7 +22,12 @@ export function CreationFormHeader({ title, onClose }: CreationFormHeaderProps) 
   return (
     <div className="my-3 flex items-center justify-between gap-2">
       <h2 className="m-0 text-sm font-semibold">{title}</h2>
-      <button type="button" aria-label={CLOSE_LABEL} className={CLOSE_BUTTON_CLASS} onClick={onClose}>
+      <button
+        type="button"
+        aria-label={CLOSE_LABEL}
+        className={CLOSE_BUTTON_CLASS}
+        onClick={onClose}
+      >
         <CloseXIcon className="size-3.5" />
       </button>
     </div>

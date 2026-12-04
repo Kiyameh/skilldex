@@ -7,10 +7,7 @@ import { ConnectionBadge } from "./connection-badge";
 import { CreateRuleForm } from "./create-rule-form";
 import { CreateSkillForm } from "./create-skill-form";
 import { CreationTemplateNotice } from "./creation-template-notice";
-import {
-  ruleCreationOriginSentence,
-  skillCreationOriginSentence,
-} from "./creation-origin-copy";
+import { ruleCreationOriginSentence, skillCreationOriginSentence } from "./creation-origin-copy";
 import { filterCatalogItems } from "./filter-catalog-items";
 import { requestOpenSettings, requestSetSkillMessage } from "./host-message-bridge";
 import { SearchIcon } from "./search-icon";
@@ -209,7 +206,10 @@ export function App() {
             </button>
           </div>
         ) : null}
-        {isCreating || settings === undefined || catalog === undefined || bothSectionsHidden ? null : (
+        {isCreating ||
+        settings === undefined ||
+        catalog === undefined ||
+        bothSectionsHidden ? null : (
           <CatalogTabs
             skills={filterCatalogItems(catalog.skills, query, "skill")}
             rules={filterCatalogItems(catalog.rules, query, "rule")}

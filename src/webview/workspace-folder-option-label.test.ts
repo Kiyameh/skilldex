@@ -52,6 +52,8 @@ describe("workspaceFolderOptionLabel", () => {
   });
 
   it("labels Globales without a parent", () => {
-    expect(workspaceFolderOptionLabel(GLOBAL, [ALPHA, GLOBAL])).toBe(USER_GLOBAL_CATALOG_ORIGIN_NAME);
+    expect(workspaceFolderOptionLabel(GLOBAL, [ALPHA, GLOBAL])).toBe(
+      USER_GLOBAL_CATALOG_ORIGIN_NAME,
+    );
   });
 });

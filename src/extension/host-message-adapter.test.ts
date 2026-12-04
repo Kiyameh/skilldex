@@ -1133,10 +1133,7 @@ describe("creating catalog items", () => {
   it("opens a new chat with a rule briefing on Globales", async () => {
     const openAgentChatWithQuery = vi.fn(async () => undefined);
     const { webview, emit } = createFakeWebview();
-    const handling = startHostMessageHandling(
-      webview,
-      handlingOptions({ openAgentChatWithQuery }),
-    );
+    const handling = startHostMessageHandling(webview, handlingOptions({ openAgentChatWithQuery }));
 
     emit({
       type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
@@ -1246,7 +1243,9 @@ describe("creation wizard host messages", () => {
     emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard, kind: "skill" });
 
     await vi.waitFor(() => {
-      expect(wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult)).toEqual([
+      expect(
+        wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult),
+      ).toEqual([
         { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult, ok: true, kind: "skill" },
       ]);
     });
@@ -1299,7 +1298,9 @@ describe("creation wizard host messages", () => {
     emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.openCreationWizard, kind: "skill" });
 
     await vi.waitFor(() => {
-      expect(wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult)).toEqual([
+      expect(
+        wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult),
+      ).toEqual([
         {
           type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
           ok: false,
@@ -1327,7 +1328,9 @@ describe("creation wizard host messages", () => {
     emit({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.resetCreationWizard, kind: "skill" });
 
     await vi.waitFor(() => {
-      expect(wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult)).toEqual([
+      expect(
+        wizardResultMessages(posted, HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult),
+      ).toEqual([
         { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.resetCreationWizardResult, ok: true, kind: "skill" },
       ]);
     });

@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Disposable, Memento, Uri, WorkspaceFolder } from "vscode";
-import {
-  USER_GLOBAL_CATALOG_ORIGIN_ID,
-  USER_GLOBAL_CATALOG_ORIGIN_NAME,
-} from "../shared/index.js";
+import { USER_GLOBAL_CATALOG_ORIGIN_ID, USER_GLOBAL_CATALOG_ORIGIN_NAME } from "../shared/index.js";
 import {
   SELECTED_WORKSPACE_FOLDER_STATE_KEY,
   createSelectedWorkspaceFolder,

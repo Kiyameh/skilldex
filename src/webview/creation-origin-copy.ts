@@ -1,7 +1,4 @@
-import {
-  isUserGlobalCatalogOriginId,
-  type WorkspaceFolderSnapshotEntry,
-} from "../shared/index.js";
+import { isUserGlobalCatalogOriginId, type WorkspaceFolderSnapshotEntry } from "../shared/index.js";
 
 export function isGlobalCatalogOrigin(folder: WorkspaceFolderSnapshotEntry | undefined): boolean {
   return folder !== undefined && isUserGlobalCatalogOriginId(folder.id);

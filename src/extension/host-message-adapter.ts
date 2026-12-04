@@ -309,9 +309,7 @@ async function replyToOpenCreationWizard(
       options.factoryWizardsDirectory,
       name,
     );
-    await options.openSkillDocument(
-      userCreationWizardSkillPath(options.userHomeDirectory, name),
-    );
+    await options.openSkillDocument(userCreationWizardSkillPath(options.userHomeDirectory, name));
     postHostMessage(webview, {
       type: HOST_TO_WEBVIEW_MESSAGE_TYPES.openCreationWizardResult,
       ok: true,

@@ -296,9 +296,7 @@ describe("discoverCatalog", () => {
     const homeCatalog = await discoverCatalog(home);
     const workspaceCatalog = await discoverCatalog(workspaceRoot);
 
-    expect(homeCatalog.skills.map((item) => item.id)).toEqual([
-      ".cursor/skills/personal/SKILL.md",
-    ]);
+    expect(homeCatalog.skills.map((item) => item.id)).toEqual([".cursor/skills/personal/SKILL.md"]);
     expect(homeCatalog.rules.map((item) => item.id)).toEqual([".cursor/rules/tone.mdc"]);
     expect(workspaceCatalog.skills.map((item) => item.id)).toEqual([
       ".cursor/skills/project/SKILL.md",

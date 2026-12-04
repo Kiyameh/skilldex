@@ -25,12 +25,12 @@ Usa `ruta_destino` del blueprint. Un solo archivo. `NO DEBE` escribir fuera de e
 
 YAML entre `---` al inicio. Cuerpo Markdown después.
 
-| Clave | Regla |
-| --- | --- |
+| Clave         | Regla                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `alwaysApply` | Solo boolean YAML. `true` únicamente en modo always. En globs: `false` explícito. En agent-requested y manual: `NO DEBE` escribir `alwaysApply: true`. |
-| `globs` | Solo modo globs. String o lista YAML de strings. `NO DEBE` inventar patrones. |
-| `description` | String. `DEBE` en agent-requested. `DEBERÍA` en los demás si el blueprint la fijó. Tercera persona; qué y cuándo. |
-| `title` | Solo si el blueprint pide un título distinto del stem del archivo. |
+| `globs`       | Solo modo globs. String o lista YAML de strings. `NO DEBE` inventar patrones.                                                                          |
+| `description` | String. `DEBE` en agent-requested. `DEBERÍA` en los demás si el blueprint la fijó. Tercera persona; qué y cuándo.                                      |
+| `title`       | Solo si el blueprint pide un título distinto del stem del archivo.                                                                                     |
 
 `NO DEBE` escribir: `enabled`, `disable-model-invocation`, `version`, `category`, `name` de skill, `metadata`.
 
@@ -42,12 +42,12 @@ Skilldex cataloga `alwaysApply === true` como enabled y `globs` como lista. Igno
 
 La entrevista elige **uno**. No inventes el modo.
 
-| Modo | Frontmatter |
-| --- | --- |
-| always | `alwaysApply: true`. Sin `globs`. |
-| globs | `alwaysApply: false` y `globs`. |
-| agent-requested | `description` presente. No `alwaysApply: true`. Sin `globs`. |
-| manual | Sin `alwaysApply: true` y sin `globs`. `description` solo si el blueprint la pide. |
+| Modo            | Frontmatter                                                                        |
+| --------------- | ---------------------------------------------------------------------------------- |
+| always          | `alwaysApply: true`. Sin `globs`.                                                  |
+| globs           | `alwaysApply: false` y `globs`.                                                    |
+| agent-requested | `description` presente. No `alwaysApply: true`. Sin `globs`.                       |
+| manual          | Sin `alwaysApply: true` y sin `globs`. `description` solo si el blueprint la pide. |
 
 ---
 

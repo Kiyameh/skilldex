@@ -265,10 +265,7 @@ function isHostCreateCatalogItemResultMessage(
   return typeof value["error"] === "string";
 }
 
-function isCreationWizardKindMessage(
-  value: Record<string, unknown>,
-  type: string,
-): boolean {
+function isCreationWizardKindMessage(value: Record<string, unknown>, type: string): boolean {
   return (
     value["type"] === type &&
     isCatalogItemKind(value["kind"]) &&
@@ -276,10 +273,7 @@ function isCreationWizardKindMessage(
   );
 }
 
-function isCreationWizardResultMessage(
-  value: Record<string, unknown>,
-  type: string,
-): boolean {
+function isCreationWizardResultMessage(value: Record<string, unknown>, type: string): boolean {
   if (value["type"] !== type) return false;
   if (!isCatalogItemKind(value["kind"])) return false;
   if (value["ok"] === true) return true;

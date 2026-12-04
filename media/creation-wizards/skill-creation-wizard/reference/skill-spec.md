@@ -16,14 +16,14 @@ Target: Cursor Agent Skills + catálogo Skilldex. No uses convenciones de Copilo
 
 No preguntes ni recalcules:
 
-| Campo | Uso |
-| --- | --- |
-| `nombre_skill` | Id kebab-case = carpeta de la skill = `name` |
-| `modo_invocacion` | `manual` \| `auto` |
-| `ruta_destino` | Carpeta absoluta de la skill (blueprint) |
-| `grado_de_libertad` | `rigido` \| `mixto` \| `descubrimiento` |
-| Idioma del cuerpo | El del blueprint; default **español** si la entrevista fue en español |
-| Recursos acordados | Qué hay (o no) en `references/`, `scripts/`, `assets/` |
+| Campo               | Uso                                                                   |
+| ------------------- | --------------------------------------------------------------------- |
+| `nombre_skill`      | Id kebab-case = carpeta de la skill = `name`                          |
+| `modo_invocacion`   | `manual` \| `auto`                                                    |
+| `ruta_destino`      | Carpeta absoluta de la skill (blueprint)                              |
+| `grado_de_libertad` | `rigido` \| `mixto` \| `descubrimiento`                               |
+| Idioma del cuerpo   | El del blueprint; default **español** si la entrevista fue en español |
+| Recursos acordados  | Qué hay (o no) en `references/`, `scripts/`, `assets/`                |
 
 ---
 
@@ -63,11 +63,11 @@ Con recursos **solo** si el blueprint los pide o §4 obliga a extraer:
 
 El ejecutor carga nivel 1 siempre, 2 al activar, 3 solo si `SKILL.md` se lo ordena.
 
-| Nivel | Cuándo | Qué | Límite |
-| --- | --- | --- | --- |
-| 1. Metadata | Siempre (disparo) | `name` + `description` | `description` ≤ 1024 caracteres |
-| 2. Instrucciones | Al activar | Cuerpo de `SKILL.md` | **< 500 líneas** (frontmatter + cuerpo) |
-| 3. Recursos | A demanda | `references/`, `scripts/`, `assets/` | Un tema por archivo en `references/` |
+| Nivel            | Cuándo            | Qué                                  | Límite                                  |
+| ---------------- | ----------------- | ------------------------------------ | --------------------------------------- |
+| 1. Metadata      | Siempre (disparo) | `name` + `description`               | `description` ≤ 1024 caracteres         |
+| 2. Instrucciones | Al activar        | Cuerpo de `SKILL.md`                 | **< 500 líneas** (frontmatter + cuerpo) |
+| 3. Recursos      | A demanda         | `references/`, `scripts/`, `assets/` | Un tema por archivo en `references/`    |
 
 Hard cap: `SKILL.md` `DEBE` tener **menos de 500 líneas**. Si el borrador pasa de **~250**, `DEBE` extraer a `references/` (cualquier grado).
 
@@ -75,14 +75,14 @@ Skilldex calcula `characterCount` sobre **todo** el `SKILL.md` (code points Unic
 
 ### Qué va dónde
 
-| Contenido | Destino |
-| --- | --- |
-| Disparo (qué hace / cuándo) | Solo `description` |
-| Caso habitual, HITL, prohibiciones, I/O corto | `SKILL.md` |
-| Lookup, variantes, APIs, ejemplos largos | `references/` |
-| Operación determinista | `scripts/` + una línea de invocación en `SKILL.md` |
-| Plantilla o binario para copiar/usar | `assets/` |
-| Conocimiento genérico del modelo | Nada |
+| Contenido                                     | Destino                                            |
+| --------------------------------------------- | -------------------------------------------------- |
+| Disparo (qué hace / cuándo)                   | Solo `description`                                 |
+| Caso habitual, HITL, prohibiciones, I/O corto | `SKILL.md`                                         |
+| Lookup, variantes, APIs, ejemplos largos      | `references/`                                      |
+| Operación determinista                        | `scripts/` + una línea de invocación en `SKILL.md` |
+| Plantilla o binario para copiar/usar          | `assets/`                                          |
+| Conocimiento genérico del modelo              | Nada                                               |
 
 `SKILL.md` `DEBE` incluir punteros **cuándo leer/ejecutar** cada recurso.
 
@@ -98,11 +98,11 @@ Skilldex calcula `characterCount` sobre **todo** el `SKILL.md` (code points Unic
 
 Un solo campo. Valores exactos: `rigido` \| `mixto` \| `descubrimiento`.
 
-| Valor | Forma del cuerpo | Longitud objetivo | Extraer a `references/` |
-| --- | --- | --- | --- |
-| `rigido` | Pasos **numerados** 1…n, orden fijo, comandos exactos | 40–150 líneas | Solo anexos que no se ejecutan siempre |
-| `mixto` | Camino crítico numerado **más** principios en tramos flexibles (etiquetados) | 80–250 líneas | Variantes, excepciones, ejemplos |
-| `descubrimiento` | Principios, heurísticas, árbol de decisión; no receta única numerada | 40–200 líneas (índice + reglas) | El grueso del dominio; lecturas condicionales |
+| Valor            | Forma del cuerpo                                                             | Longitud objetivo               | Extraer a `references/`                       |
+| ---------------- | ---------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------- |
+| `rigido`         | Pasos **numerados** 1…n, orden fijo, comandos exactos                        | 40–150 líneas                   | Solo anexos que no se ejecutan siempre        |
+| `mixto`          | Camino crítico numerado **más** principios en tramos flexibles (etiquetados) | 80–250 líneas                   | Variantes, excepciones, ejemplos              |
+| `descubrimiento` | Principios, heurísticas, árbol de decisión; no receta única numerada         | 40–200 líneas (índice + reglas) | El grueso del dominio; lecturas condicionales |
 
 Todos: hard cap 500; umbral de extracción ~250.
 
@@ -118,14 +118,14 @@ HITL del blueprint: paso/principio explícito. Parar y preguntar. No “puedes p
 
 YAML entre `---` al inicio. `metadata.*` = **strings** (versión entre comillas).
 
-| Clave | Regla |
-| --- | --- |
-| `name` | `DEBE` = `nombre_skill` = carpeta padre. Solo `[a-z0-9-]`. 1–64. Sin `--`. Sin guion al borde. |
-| `description` | `DEBE`. §6. ≤ 1024 caracteres del valor. |
-| `disable-model-invocation` | `manual` → `DEBE` `true`. `auto` → `DEBE` **omitir** la clave (no escribir `false`). |
-| `paths` | Solo si el blueprint acota por archivos **y** se usa el campo Cursor. Lista YAML de globs o string con comas. `NO DEBE` usar `globs`. Skilldex **no** cataloga `paths` ni `globs` en skills (los `globs` del panel son de **rules**). La acotación `DEBE` ir también en `description`. |
-| `metadata.version` | `DEBE` string. Nuevas: `"1.0.0"` salvo otra versión en el blueprint. |
-| `metadata.domain` | `NO DEBE` exigirlo. Skilldex **no** lo cataloga. Solo si el blueprint lo pide o el proyecto ya usa esa convención. |
+| Clave                      | Regla                                                                                                                                                                                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                     | `DEBE` = `nombre_skill` = carpeta padre. Solo `[a-z0-9-]`. 1–64. Sin `--`. Sin guion al borde.                                                                                                                                                                                         |
+| `description`              | `DEBE`. §6. ≤ 1024 caracteres del valor.                                                                                                                                                                                                                                               |
+| `disable-model-invocation` | `manual` → `DEBE` `true`. `auto` → `DEBE` **omitir** la clave (no escribir `false`).                                                                                                                                                                                                   |
+| `paths`                    | Solo si el blueprint acota por archivos **y** se usa el campo Cursor. Lista YAML de globs o string con comas. `NO DEBE` usar `globs`. Skilldex **no** cataloga `paths` ni `globs` en skills (los `globs` del panel son de **rules**). La acotación `DEBE` ir también en `description`. |
+| `metadata.version`         | `DEBE` string. Nuevas: `"1.0.0"` salvo otra versión en el blueprint.                                                                                                                                                                                                                   |
+| `metadata.domain`          | `NO DEBE` exigirlo. Skilldex **no** lo cataloga. Solo si el blueprint lo pide o el proyecto ya usa esa convención.                                                                                                                                                                     |
 
 `NO DEBE` escribir: `enabled`, `version` en la raíz, `category`, `globs`. No inventes `license`, `compatibility`, `allowed-tools`, `icon` ni `color`.
 
@@ -195,11 +195,11 @@ Snippets en el cuerpo: solo lo que deba seguirse al pie. Scripts reales → `scr
 
 ## 8. Idioma
 
-| Superficie | Idioma |
-| --- | --- |
-| Carpetas, archivos, `name`, claves YAML, código | Inglés |
-| `description` y cuerpos markdown | Idioma del blueprint (default español) |
-| Mensajes al usuario que la skill mande emitir | Idioma del cuerpo |
+| Superficie                                      | Idioma                                 |
+| ----------------------------------------------- | -------------------------------------- |
+| Carpetas, archivos, `name`, claves YAML, código | Inglés                                 |
+| `description` y cuerpos markdown                | Idioma del blueprint (default español) |
+| Mensajes al usuario que la skill mande emitir   | Idioma del cuerpo                      |
 
 ---
 
@@ -215,14 +215,14 @@ Quita la frase si el ejecutor no falla sin ella, si es conocimiento general, si 
 
 No añadas campos “para el panel”.
 
-| Disco | Catálogo |
-| --- | --- |
-| `name`, `description` | Display |
-| `metadata.version` (string) | `version`; ausente o no string → sin version |
-| Primer segmento bajo `.cursor/skills/` si hay anidación | `category`; raíz de `skills/` → omitida |
-| `disable-model-invocation === true` | `enabled: false` |
-| Clave ausente o no `true` | `enabled: true` |
-| Code points Unicode de todo `SKILL.md` | `characterCount` (Host; no YAML; no auxiliares) |
+| Disco                                                   | Catálogo                                        |
+| ------------------------------------------------------- | ----------------------------------------------- |
+| `name`, `description`                                   | Display                                         |
+| `metadata.version` (string)                             | `version`; ausente o no string → sin version    |
+| Primer segmento bajo `.cursor/skills/` si hay anidación | `category`; raíz de `skills/` → omitida         |
+| `disable-model-invocation === true`                     | `enabled: false`                                |
+| Clave ausente o no `true`                               | `enabled: true`                                 |
+| Code points Unicode de todo `SKILL.md`                  | `characterCount` (Host; no YAML; no auxiliares) |
 
 `metadata.domain`, `paths`, `license`, etc. no alimentan el catálogo Skilldex.
 

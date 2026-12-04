@@ -14,9 +14,8 @@ export function workspaceFolderOptionLabel(
 
   const label = `${WORKSPACE_ORIGIN_PREFIX}${folder.name}`;
   const duplicated =
-    folders.filter(
-      (entry) => !isUserGlobalCatalogOriginId(entry.id) && entry.name === folder.name,
-    ).length > 1;
+    folders.filter((entry) => !isUserGlobalCatalogOriginId(entry.id) && entry.name === folder.name)
+      .length > 1;
   if (!duplicated) return label;
 
   const parent = parentDirectoryName(folder.path);

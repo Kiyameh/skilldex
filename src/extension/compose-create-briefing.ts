@@ -4,10 +4,7 @@ import {
   type WebviewCreateCatalogItemMessage,
   type WorkspaceFolderSnapshot,
 } from "../shared/index.js";
-import {
-  RULE_CREATION_WIZARD_NAME,
-  SKILL_CREATION_WIZARD_NAME,
-} from "./creation-wizards.js";
+import { RULE_CREATION_WIZARD_NAME, SKILL_CREATION_WIZARD_NAME } from "./creation-wizards.js";
 
 export const USER_CONFIG_SCOPE = "User config";
 

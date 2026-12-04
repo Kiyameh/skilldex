@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  HOST_TO_WEBVIEW_MESSAGE_TYPES,
-  type CatalogItemKind,
-} from "../shared/index.js";
+import { HOST_TO_WEBVIEW_MESSAGE_TYPES, type CatalogItemKind } from "../shared/index.js";
 import {
   requestOpenCreationWizard,
   requestResetCreationWizard,
