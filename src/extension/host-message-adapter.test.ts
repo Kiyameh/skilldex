@@ -62,6 +62,7 @@ function handlingOptions(
     readSkillMessages: () => ({}),
     saveSkillMessages: async () => undefined,
     insertTextIntoChat: async () => undefined,
+    openAgentChatWithQuery: async () => undefined,
     ...overrides,
   };
 }
@@ -1057,6 +1058,141 @@ describe("launching skills and skill messages", () => {
           message.type === HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
       );
     expect(republished).toEqual([]);
+
+    handling.dispose();
+  });
+});
+
+describe("creating catalog items", () => {
+  const WORKSPACE_FOLDER = {
+    id: "file:///tmp/skilldex",
+    name: "skilldex",
+    path: "/tmp/skilldex",
+  };
+  const WORKSPACE_SNAPSHOT = {
+    folders: [WORKSPACE_FOLDER, GLOBAL_ORIGIN],
+    selectedId: WORKSPACE_FOLDER.id,
+  };
+
+  function createResultMessages(posted: unknown[]): unknown[] {
+    return posted.filter(
+      (message) =>
+        typeof message === "object" &&
+        message !== null &&
+        "type" in message &&
+        message.type === HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+    );
+  }
+
+  it("opens a new chat with a workspace skill briefing and does not paste into the current chat", async () => {
+    const openAgentChatWithQuery = vi.fn(async () => undefined);
+    const insertTextIntoChat = vi.fn(async () => undefined);
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        openAgentChatWithQuery,
+        insertTextIntoChat,
+        getWorkspaceFoldersSnapshot: () => WORKSPACE_SNAPSHOT,
+      }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "skill",
+      skillName: "git-commit",
+      invocation: "auto",
+      description: "Crea commits",
+    });
+
+    await vi.waitFor(() => {
+      expect(createResultMessages(posted)).toEqual([
+        { type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult, ok: true, kind: "skill" },
+      ]);
+    });
+    expect(openAgentChatWithQuery).toHaveBeenCalledTimes(1);
+    const query = String(openAgentChatWithQuery.mock.calls.at(0)?.at(0));
+    expect(query).toContain("- scope: skilldex");
+    expect(query).toContain("git-commit");
+    expect(insertTextIntoChat).not.toHaveBeenCalled();
+
+    handling.dispose();
+  });
+
+  it("opens a new chat with a rule briefing on Globales", async () => {
+    const openAgentChatWithQuery = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({ openAgentChatWithQuery }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "rule",
+      ruleName: "Tone",
+      ruleFile: "__new__",
+      newFileName: "tone.mdc",
+      description: "Ajusta el tono",
+    });
+
+    await vi.waitFor(() => {
+      expect(openAgentChatWithQuery).toHaveBeenCalledTimes(1);
+    });
+    const query = String(openAgentChatWithQuery.mock.calls.at(0)?.at(0));
+    expect(query).toContain("- scope: User config");
+    expect(query).toContain("Tone");
+    expect(query).toContain("- archivo: tone.mdc");
+
+    handling.dispose();
+  });
+
+  it("reports a failure when the new chat command rejects", async () => {
+    const { webview, posted, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(
+      webview,
+      handlingOptions({
+        openAgentChatWithQuery: async () => {
+          throw new Error("command 'workbench.action.chat.open' not found");
+        },
+      }),
+    );
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      kind: "skill",
+      skillName: "git-commit",
+      invocation: "manual",
+      description: "Crea commits",
+    });
+
+    await vi.waitFor(() => {
+      expect(createResultMessages(posted)).toEqual([
+        {
+          type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+          ok: false,
+          kind: "skill",
+          error: "command 'workbench.action.chat.open' not found",
+        },
+      ]);
+    });
+
+    handling.dispose();
+  });
+
+  it("ignores a create request without a kind", () => {
+    const openAgentChatWithQuery = vi.fn(async () => undefined);
+    const { webview, emit } = createFakeWebview();
+    const handling = startHostMessageHandling(webview, handlingOptions({ openAgentChatWithQuery }));
+
+    emit({
+      type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+      skillName: "git-commit",
+      invocation: "auto",
+      description: "Crea commits",
+    });
+
+    expect(openAgentChatWithQuery).not.toHaveBeenCalled();
 
     handling.dispose();
   });

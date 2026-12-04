@@ -8,6 +8,7 @@ import {
   type LiveFeedSnapshot,
   type SkillMessages,
   type SkilldexSettings,
+  type WebviewCreateCatalogItemMessage,
   type WebviewLaunchSkillMessage,
   type WebviewOpenItemMessage,
   type WebviewSetSkillMessageMessage,
@@ -16,6 +17,7 @@ import {
   type WorkspaceFolderSnapshot,
 } from "../shared/index.js";
 import { OPEN_NATIVE_SETTINGS_COMMAND, SKILLDEX_CONFIGURATION_SECTION } from "./constants.js";
+import { composeCreateBriefing } from "./compose-create-briefing.js";
 import { composeSkillLaunchText } from "./compose-skill-launch-text.js";
 import { discoverCatalog } from "./discover-catalog.js";
 import type { LiveActivationFeed } from "./live-activation-feed.js";
@@ -49,6 +51,7 @@ export interface HostMessageAdapterOptions {
   readSkillMessages: () => SkillMessages;
   saveSkillMessages: (messages: SkillMessages) => Promise<void>;
   insertTextIntoChat: (text: string) => Promise<void>;
+  openAgentChatWithQuery: (query: string) => Promise<void>;
   onCatalogPublished?: (catalog: CatalogPayload) => void;
 }
 
@@ -255,6 +258,30 @@ async function replyToLaunchSkill(
   }
 }
 
+async function replyToCreateCatalogItem(
+  webview: Webview,
+  options: HostMessageAdapterOptions,
+  message: WebviewCreateCatalogItemMessage,
+): Promise<void> {
+  const text = composeCreateBriefing(message, options.getWorkspaceFoldersSnapshot());
+
+  try {
+    await options.openAgentChatWithQuery(text);
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+      ok: true,
+      kind: message.kind,
+    });
+  } catch (error: unknown) {
+    postHostMessage(webview, {
+      type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+      ok: false,
+      kind: message.kind,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 async function saveSkillMessage(
   options: HostMessageAdapterOptions,
   message: WebviewSetSkillMessageMessage,
@@ -344,6 +371,11 @@ export function startHostMessageHandling(
 
     if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage) {
       void saveSkillMessage(options, message);
+      return;
+    }
+
+    if (message.type === WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem) {
+      void replyToCreateCatalogItem(webview, options, message);
       return;
     }
 

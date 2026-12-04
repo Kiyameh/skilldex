@@ -12,6 +12,7 @@ import type { WatchFiles } from "./live-activation-intake.js";
 import type { LiveActivationPaths } from "./live-activation-paths.js";
 import { startLiveActivationsSession } from "./live-activations-session.js";
 import { insertTextIntoChat } from "./insert-text-into-chat.js";
+import { openAgentChatWithQuery } from "./open-agent-chat-with-query.js";
 import { readSkillMessages } from "./read-skill-messages.js";
 import { DEFAULT_AI_TOOL_DIRECTORY } from "./catalog-paths.js";
 import { readAiToolDirectory, readSkilldexSettings } from "./read-skilldex-settings.js";
@@ -93,6 +94,7 @@ export class DashboardViewProvider implements WebviewViewProvider {
         readSkillMessages(workspace.getConfiguration(SKILLDEX_CONFIGURATION_SECTION)),
       saveSkillMessages,
       insertTextIntoChat,
+      openAgentChatWithQuery,
       onCatalogPublished: (catalog) => liveActivations.setCatalogSkills(catalog.skills),
     });
 
