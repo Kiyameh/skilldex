@@ -2,12 +2,16 @@ export type { CatalogItem, CatalogItemKind, CatalogPayload } from "./catalog.js"
 export { CATALOG_ITEM_KINDS } from "./catalog.js";
 export type {
   HostCatalogMessage,
+  HostLaunchResultFailureMessage,
+  HostLaunchResultMessage,
+  HostLaunchResultSuccessMessage,
   HostLiveFeedMessage,
   HostOpenResultFailureMessage,
   HostOpenResultMessage,
   HostOpenResultSuccessMessage,
   HostReadyMessage,
   HostSettingsMessage,
+  HostSkillMessagesMessage,
   HostToggleResultFailureMessage,
   HostToggleResultMessage,
   HostToggleResultSuccessMessage,
@@ -17,6 +21,7 @@ export type {
   LiveFeedSnapshot,
   SkilldexSettings,
   WebviewCatalogRequestMessage,
+  WebviewLaunchSkillMessage,
   WebviewOpenItemMessage,
   WebviewOpenLiveActivationMessage,
   WebviewOpenSettingsMessage,
@@ -24,6 +29,7 @@ export type {
   WebviewResetLiveFeedMessage,
   WebviewSelectWorkspaceFolderMessage,
   WebviewSetLiveWatchingMessage,
+  WebviewSetSkillMessageMessage,
   WebviewToHostMessage,
   WebviewToggleEnabledMessage,
   WorkspaceFolderSnapshot,
@@ -31,3 +37,5 @@ export type {
 } from "./messages.js";
 export { HOST_TO_WEBVIEW_MESSAGE_TYPES, WEBVIEW_TO_HOST_MESSAGE_TYPES } from "./messages.js";
 export { isCatalogItem, isHostToWebviewMessage, isWebviewToHostMessage } from "./type-guards.js";
+export { SKILL_PLACEHOLDER } from "./skill-messages.js";
+export type { SkillMessages } from "./skill-messages.js";

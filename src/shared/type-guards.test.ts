@@ -372,3 +372,129 @@ describe("isCatalogItem", () => {
     expect(isCatalogItem({ ...SAMPLE_CATALOG_ITEM, characterCount: "1024" })).toBe(false);
   });
 });
+
+describe("launch skill and skill message messages", () => {
+  it("accepts a launch skill request", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill,
+        skillName: "git-commit",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a launch skill request without a text skill name or with extra keys", () => {
+    expect(isWebviewToHostMessage({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill })).toBe(false);
+    expect(
+      isWebviewToHostMessage({ type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill, skillName: 1 }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill,
+        skillName: "git-commit",
+        text: "/git-commit",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts a set skill message request", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+        skillName: "git-commit",
+        message: "con el nombre Andoni",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a set skill message request with non-text fields", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+        skillName: "git-commit",
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+        skillName: 1,
+        message: "hola",
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage,
+        skillName: "git-commit",
+        message: null,
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts launch results for success and failure", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: true,
+        skillName: "git-commit",
+      }),
+    ).toBe(true);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: false,
+        skillName: "git-commit",
+        error: "command not found",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects malformed launch results", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: false,
+        skillName: "git-commit",
+      }),
+    ).toBe(false);
+    expect(
+      isHostToWebviewMessage({ type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult, ok: true }),
+    ).toBe(false);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult,
+        ok: "yes",
+        skillName: "git-commit",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts a skill messages snapshot with text values", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+        messages: { "git-commit": "con el nombre Andoni" },
+      }),
+    ).toBe(true);
+    expect(
+      isHostToWebviewMessage({ type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages, messages: {} }),
+    ).toBe(true);
+  });
+
+  it("rejects a skill messages snapshot with a non-text value or a non-object payload", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+        messages: { "git-commit": 3 },
+      }),
+    ).toBe(false);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages,
+        messages: ["a"],
+      }),
+    ).toBe(false);
+    expect(isHostToWebviewMessage({ type: HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages })).toBe(
+      false,
+    );
+  });
+});

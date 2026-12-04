@@ -1,4 +1,5 @@
 import type { CatalogItem, CatalogPayload } from "./catalog.js";
+import type { SkillMessages } from "./skill-messages.js";
 
 export const HOST_TO_WEBVIEW_MESSAGE_TYPES = {
   ready: "host/ready",
@@ -8,6 +9,8 @@ export const HOST_TO_WEBVIEW_MESSAGE_TYPES = {
   settings: "host/settings",
   workspaceFolders: "host/workspaceFolders",
   liveFeed: "host/liveFeed",
+  launchResult: "host/launchResult",
+  skillMessages: "host/skillMessages",
 } as const;
 
 export const WEBVIEW_TO_HOST_MESSAGE_TYPES = {
@@ -20,6 +23,8 @@ export const WEBVIEW_TO_HOST_MESSAGE_TYPES = {
   setLiveWatching: "webview/setLiveWatching",
   resetLiveFeed: "webview/resetLiveFeed",
   openLiveActivation: "webview/openLiveActivation",
+  launchSkill: "webview/launchSkill",
+  setSkillMessage: "webview/setSkillMessage",
 } as const;
 
 export interface SkilldexSettings {
@@ -112,6 +117,27 @@ export type HostLiveFeedMessage = {
   chips: LiveFeedChip[];
 };
 
+export type HostLaunchResultSuccessMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["launchResult"];
+  ok: true;
+  skillName: string;
+};
+
+export type HostLaunchResultFailureMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["launchResult"];
+  ok: false;
+  skillName: string;
+  error: string;
+};
+
+export type HostLaunchResultMessage =
+  HostLaunchResultSuccessMessage | HostLaunchResultFailureMessage;
+
+export type HostSkillMessagesMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["skillMessages"];
+  messages: SkillMessages;
+};
+
 export type HostToWebviewMessage =
   | HostReadyMessage
   | HostCatalogMessage
@@ -119,7 +145,9 @@ export type HostToWebviewMessage =
   | HostOpenResultMessage
   | HostSettingsMessage
   | HostWorkspaceFoldersMessage
-  | HostLiveFeedMessage;
+  | HostLiveFeedMessage
+  | HostLaunchResultMessage
+  | HostSkillMessagesMessage;
 
 export type WebviewReadyMessage = {
   type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["ready"];
@@ -163,6 +191,17 @@ export type WebviewOpenLiveActivationMessage = {
   id: string;
 };
 
+export type WebviewLaunchSkillMessage = {
+  type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["launchSkill"];
+  skillName: string;
+};
+
+export type WebviewSetSkillMessageMessage = {
+  type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["setSkillMessage"];
+  skillName: string;
+  message: string;
+};
+
 export type WebviewToHostMessage =
   | WebviewReadyMessage
   | WebviewCatalogRequestMessage
@@ -172,4 +211,6 @@ export type WebviewToHostMessage =
   | WebviewSelectWorkspaceFolderMessage
   | WebviewSetLiveWatchingMessage
   | WebviewResetLiveFeedMessage
-  | WebviewOpenLiveActivationMessage;
+  | WebviewOpenLiveActivationMessage
+  | WebviewLaunchSkillMessage
+  | WebviewSetSkillMessageMessage;

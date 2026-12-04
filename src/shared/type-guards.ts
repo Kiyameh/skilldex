@@ -3,18 +3,22 @@ import {
   HOST_TO_WEBVIEW_MESSAGE_TYPES,
   WEBVIEW_TO_HOST_MESSAGE_TYPES,
   type HostCatalogMessage,
+  type HostLaunchResultMessage,
   type HostLiveFeedMessage,
   type HostOpenResultMessage,
   type HostSettingsMessage,
+  type HostSkillMessagesMessage,
   type HostToggleResultMessage,
   type HostToWebviewMessage,
   type HostWorkspaceFoldersMessage,
   type LiveFeedChip,
+  type WebviewLaunchSkillMessage,
   type WebviewOpenItemMessage,
   type WebviewOpenLiveActivationMessage,
   type WebviewResetLiveFeedMessage,
   type WebviewSelectWorkspaceFolderMessage,
   type WebviewSetLiveWatchingMessage,
+  type WebviewSetSkillMessageMessage,
   type WebviewToHostMessage,
   type WebviewToggleEnabledMessage,
   type WorkspaceFolderSnapshotEntry,
@@ -187,6 +191,51 @@ function isWebviewResetLiveFeedMessage(
   );
 }
 
+function isStringRecord(value: unknown): value is Record<string, string> {
+  if (!isRecord(value)) return false;
+  return Object.values(value).every((entry) => typeof entry === "string");
+}
+
+function isHostLaunchResultMessage(
+  value: Record<string, unknown>,
+): value is HostLaunchResultMessage {
+  if (value["type"] !== HOST_TO_WEBVIEW_MESSAGE_TYPES.launchResult) return false;
+  if (typeof value["skillName"] !== "string") return false;
+  if (value["ok"] === true) return true;
+  if (value["ok"] !== false) return false;
+  return typeof value["error"] === "string";
+}
+
+function isHostSkillMessagesMessage(
+  value: Record<string, unknown>,
+): value is HostSkillMessagesMessage {
+  return (
+    value["type"] === HOST_TO_WEBVIEW_MESSAGE_TYPES.skillMessages &&
+    isStringRecord(value["messages"])
+  );
+}
+
+function isWebviewLaunchSkillMessage(
+  value: Record<string, unknown>,
+): value is WebviewLaunchSkillMessage {
+  return (
+    value["type"] === WEBVIEW_TO_HOST_MESSAGE_TYPES.launchSkill &&
+    typeof value["skillName"] === "string" &&
+    hasOnlyKeys(value, ["type", "skillName"])
+  );
+}
+
+function isWebviewSetSkillMessageMessage(
+  value: Record<string, unknown>,
+): value is WebviewSetSkillMessageMessage {
+  return (
+    value["type"] === WEBVIEW_TO_HOST_MESSAGE_TYPES.setSkillMessage &&
+    typeof value["skillName"] === "string" &&
+    typeof value["message"] === "string" &&
+    hasOnlyKeys(value, ["type", "skillName", "message"])
+  );
+}
+
 export function isHostToWebviewMessage(value: unknown): value is HostToWebviewMessage {
   if (!isRecord(value)) return false;
   if (value["type"] === HOST_TO_WEBVIEW_MESSAGE_TYPES.ready) return true;
@@ -195,6 +244,8 @@ export function isHostToWebviewMessage(value: unknown): value is HostToWebviewMe
   if (isHostOpenResultMessage(value)) return true;
   if (isHostSettingsMessage(value)) return true;
   if (isHostLiveFeedMessage(value)) return true;
+  if (isHostLaunchResultMessage(value)) return true;
+  if (isHostSkillMessagesMessage(value)) return true;
   return isHostWorkspaceFoldersMessage(value);
 }
 
@@ -208,5 +259,7 @@ export function isWebviewToHostMessage(value: unknown): value is WebviewToHostMe
   if (isWebviewSetLiveWatchingMessage(value)) return true;
   if (isWebviewResetLiveFeedMessage(value)) return true;
   if (isWebviewOpenLiveActivationMessage(value)) return true;
+  if (isWebviewLaunchSkillMessage(value)) return true;
+  if (isWebviewSetSkillMessageMessage(value)) return true;
   return isWebviewSelectWorkspaceFolderMessage(value);
 }
