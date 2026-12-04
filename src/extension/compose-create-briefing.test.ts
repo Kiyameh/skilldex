@@ -6,10 +6,6 @@ import {
   type WorkspaceFolderSnapshot,
 } from "../shared/index.js";
 import { composeCreateBriefing } from "./compose-create-briefing.js";
-import {
-  RULE_CREATE_BRIEFING_TEMPLATE,
-  SKILL_CREATE_BRIEFING_TEMPLATE,
-} from "./create-briefing-templates.js";
 
 const GLOBAL_ORIGIN = userGlobalCatalogOriginEntry("/tmp/home");
 const WORKSPACE_FOLDER = {
@@ -29,13 +25,7 @@ const GLOBAL_SNAPSHOT: WorkspaceFolderSnapshot = {
 };
 
 describe("composeCreateBriefing", () => {
-  it("exports generic skill and rule templates", () => {
-    expect(SKILL_CREATE_BRIEFING_TEMPLATE).toContain("[skillName]");
-    expect(RULE_CREATE_BRIEFING_TEMPLATE).toContain("[ruleName]");
-    expect(RULE_CREATE_BRIEFING_TEMPLATE).toContain("[nombreArchivo]");
-  });
-
-  it("substitutes a workspace skill briefing including auto invocation", () => {
+  it("invokes the skill wizard with workspace parameters", () => {
     const text = composeCreateBriefing(
       {
         type: "webview/createCatalogItem",
@@ -47,16 +37,17 @@ describe("composeCreateBriefing", () => {
       WORKSPACE_SNAPSHOT,
     );
 
+    expect(text).toContain("Ejecuta la /skill-creation-wizard con estos parámetros:");
     expect(text).toContain("- scope: skilldex");
     expect(text).toContain("- nombre_skill: git-commit");
     expect(text).toContain("- modo_invocacion: auto");
     expect(text).toContain("- brief_inicial: Crea commits");
-    expect(text).toContain("Ejecuta los siguientes pasos:");
-    expect(text).not.toContain("[scope]");
+    expect(text).not.toContain("Ejecuta los siguientes pasos:");
+    expect(text).not.toContain("disable-model-invocation");
     expect(text).not.toContain("[skillName]");
   });
 
-  it("substitutes a user-config skill briefing with manual invocation", () => {
+  it("uses User config and manual invocation for Globales", () => {
     const text = composeCreateBriefing(
       {
         type: "webview/createCatalogItem",
@@ -73,7 +64,7 @@ describe("composeCreateBriefing", () => {
     expect(text).toContain("- modo_invocacion: manual");
   });
 
-  it("substitutes an existing rule file id", () => {
+  it("invokes the rule wizard with an existing file id", () => {
     const text = composeCreateBriefing(
       {
         type: "webview/createCatalogItem",
@@ -86,9 +77,10 @@ describe("composeCreateBriefing", () => {
       WORKSPACE_SNAPSHOT,
     );
 
+    expect(text).toContain("Ejecuta la /rule-creation-wizard con estos parámetros:");
     expect(text).toContain("- archivo: .cursor/rules/core-rules.mdc");
     expect(text).toContain("- nombre_rule: Tone");
-    expect(text).not.toContain("[nombreArchivo]");
+    expect(text).not.toContain("Ejecuta los siguientes pasos:");
   });
 
   it("uses the new file name as archivo", () => {
@@ -106,22 +98,5 @@ describe("composeCreateBriefing", () => {
 
     expect(text).toContain("- archivo: tone.mdc");
     expect(text).toContain("- scope: User config");
-    expect(text).not.toContain("[nombreArchivo]");
-  });
-
-  it("replaces every occurrence of the same placeholder", () => {
-    const text = composeCreateBriefing(
-      {
-        type: "webview/createCatalogItem",
-        kind: "skill",
-        skillName: "git-commit",
-        invocation: "auto",
-        description: "Crea commits",
-      },
-      WORKSPACE_SNAPSHOT,
-    );
-
-    expect(text.match(/git-commit/g)?.length).toBeGreaterThanOrEqual(1);
-    expect(text.includes("[skillName]")).toBe(false);
   });
 });
