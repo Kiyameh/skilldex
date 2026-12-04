@@ -1,15 +1,27 @@
-import type { WorkspaceFolderSnapshotEntry } from "../shared/index.js";
+import {
+  USER_GLOBAL_CATALOG_ORIGIN_NAME,
+  isUserGlobalCatalogOriginId,
+  type WorkspaceFolderSnapshotEntry,
+} from "../shared/index.js";
+
+const WORKSPACE_ORIGIN_PREFIX = "repo: ";
 
 export function workspaceFolderOptionLabel(
   folder: WorkspaceFolderSnapshotEntry,
   folders: readonly WorkspaceFolderSnapshotEntry[],
 ): string {
-  const duplicated = folders.filter((entry) => entry.name === folder.name).length > 1;
-  if (!duplicated) return folder.name;
+  if (isUserGlobalCatalogOriginId(folder.id)) return USER_GLOBAL_CATALOG_ORIGIN_NAME;
+
+  const label = `${WORKSPACE_ORIGIN_PREFIX}${folder.name}`;
+  const duplicated =
+    folders.filter(
+      (entry) => !isUserGlobalCatalogOriginId(entry.id) && entry.name === folder.name,
+    ).length > 1;
+  if (!duplicated) return label;
 
   const parent = parentDirectoryName(folder.path);
   if (parent === "") return folder.path;
-  return `${folder.name} (${parent})`;
+  return `${label} (${parent})`;
 }
 
 function parentDirectoryName(folderPath: string): string {

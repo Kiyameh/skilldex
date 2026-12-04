@@ -54,6 +54,8 @@ export function App() {
     folders.find((folder) => folder.id === selectedId) ??
     (folders.length === 1 ? folders[0] : undefined);
   const canChooseFolder = folders.length >= 2 && selectedFolder !== undefined;
+  const selectedOriginLabel =
+    selectedFolder === undefined ? undefined : workspaceFolderOptionLabel(selectedFolder, folders);
 
   useLayoutEffect(() => {
     const previousSelectedId = previousSelectedIdRef.current;
@@ -84,15 +86,15 @@ export function App() {
                   className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 bg-transparent p-0 text-left text-base font-semibold tracking-wide"
                   aria-haspopup="listbox"
                   aria-expanded={folderListOpen}
-                  aria-label={`${ANALYSIS_FOLDER_LABEL}: ${selectedFolder.name}`}
+                  aria-label={`${ANALYSIS_FOLDER_LABEL}: ${selectedOriginLabel ?? selectedFolder.name}`}
                   title={selectedFolder.path}
                   onClick={() => setFolderListOpen((open) => !open)}
                 >
-                  <span className="truncate">{selectedFolder.name}</span>
+                  <span className="truncate">{selectedOriginLabel ?? selectedFolder.name}</span>
                   <ChevronDownIcon className="shrink-0" />
                 </button>
               ) : (
-                (selectedFolder?.name ?? PRODUCT_TITLE)
+                (selectedOriginLabel ?? PRODUCT_TITLE)
               )}
             </h1>
             {canChooseFolder && folderListOpen ? (
