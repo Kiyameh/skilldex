@@ -1,4 +1,4 @@
-import type { CatalogItem, CatalogPayload } from "./catalog.js";
+import type { CatalogItem, CatalogItemKind, CatalogPayload } from "./catalog.js";
 import type { SkillMessages } from "./skill-messages.js";
 
 export const HOST_TO_WEBVIEW_MESSAGE_TYPES = {
@@ -11,6 +11,7 @@ export const HOST_TO_WEBVIEW_MESSAGE_TYPES = {
   liveFeed: "host/liveFeed",
   launchResult: "host/launchResult",
   skillMessages: "host/skillMessages",
+  createCatalogItemResult: "host/createCatalogItemResult",
 } as const;
 
 export const WEBVIEW_TO_HOST_MESSAGE_TYPES = {
@@ -25,7 +26,12 @@ export const WEBVIEW_TO_HOST_MESSAGE_TYPES = {
   openLiveActivation: "webview/openLiveActivation",
   launchSkill: "webview/launchSkill",
   setSkillMessage: "webview/setSkillMessage",
+  createCatalogItem: "webview/createCatalogItem",
 } as const;
+
+export const CREATE_CATALOG_ITEM_INVOCATIONS = ["auto", "manual"] as const;
+export type CreateCatalogItemInvocation = (typeof CREATE_CATALOG_ITEM_INVOCATIONS)[number];
+export const NEW_RULE_FILE_TOKEN = "__new__";
 
 export interface SkilldexSettings {
   showSkills: boolean;
@@ -153,6 +159,23 @@ export type HostSkillMessagesMessage = {
   messages: SkillMessages;
 };
 
+export type HostCreateCatalogItemResultSuccessMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["createCatalogItemResult"];
+  ok: true;
+  kind: CatalogItemKind;
+};
+
+export type HostCreateCatalogItemResultFailureMessage = {
+  type: (typeof HOST_TO_WEBVIEW_MESSAGE_TYPES)["createCatalogItemResult"];
+  ok: false;
+  kind: CatalogItemKind;
+  error: string;
+};
+
+export type HostCreateCatalogItemResultMessage =
+  | HostCreateCatalogItemResultSuccessMessage
+  | HostCreateCatalogItemResultFailureMessage;
+
 export type HostToWebviewMessage =
   | HostReadyMessage
   | HostCatalogMessage
@@ -162,7 +185,8 @@ export type HostToWebviewMessage =
   | HostWorkspaceFoldersMessage
   | HostLiveFeedMessage
   | HostLaunchResultMessage
-  | HostSkillMessagesMessage;
+  | HostSkillMessagesMessage
+  | HostCreateCatalogItemResultMessage;
 
 export type WebviewReadyMessage = {
   type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["ready"];
@@ -217,6 +241,25 @@ export type WebviewSetSkillMessageMessage = {
   message: string;
 };
 
+export type WebviewCreateSkillMessage = {
+  type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["createCatalogItem"];
+  kind: "skill";
+  skillName: string;
+  invocation: CreateCatalogItemInvocation;
+  description: string;
+};
+
+export type WebviewCreateRuleMessage = {
+  type: (typeof WEBVIEW_TO_HOST_MESSAGE_TYPES)["createCatalogItem"];
+  kind: "rule";
+  ruleName: string;
+  ruleFile: string;
+  newFileName: string;
+  description: string;
+};
+
+export type WebviewCreateCatalogItemMessage = WebviewCreateSkillMessage | WebviewCreateRuleMessage;
+
 export type WebviewToHostMessage =
   | WebviewReadyMessage
   | WebviewCatalogRequestMessage
@@ -228,4 +271,5 @@ export type WebviewToHostMessage =
   | WebviewResetLiveFeedMessage
   | WebviewOpenLiveActivationMessage
   | WebviewLaunchSkillMessage
-  | WebviewSetSkillMessageMessage;
+  | WebviewSetSkillMessageMessage
+  | WebviewCreateCatalogItemMessage;

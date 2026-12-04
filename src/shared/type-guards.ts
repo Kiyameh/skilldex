@@ -1,8 +1,11 @@
 import { CATALOG_ITEM_KINDS, type CatalogItem, type CatalogItemKind } from "./catalog.js";
 import {
+  CREATE_CATALOG_ITEM_INVOCATIONS,
   HOST_TO_WEBVIEW_MESSAGE_TYPES,
   WEBVIEW_TO_HOST_MESSAGE_TYPES,
+  type CreateCatalogItemInvocation,
   type HostCatalogMessage,
+  type HostCreateCatalogItemResultMessage,
   type HostLaunchResultMessage,
   type HostLiveFeedMessage,
   type HostOpenResultMessage,
@@ -12,6 +15,7 @@ import {
   type HostToWebviewMessage,
   type HostWorkspaceFoldersMessage,
   type LiveFeedChip,
+  type WebviewCreateCatalogItemMessage,
   type WebviewLaunchSkillMessage,
   type WebviewOpenItemMessage,
   type WebviewOpenLiveActivationMessage,
@@ -240,6 +244,44 @@ function isWebviewSetSkillMessageMessage(
   );
 }
 
+function isCreateCatalogItemInvocation(value: unknown): value is CreateCatalogItemInvocation {
+  return (
+    typeof value === "string" &&
+    (CREATE_CATALOG_ITEM_INVOCATIONS as readonly string[]).includes(value)
+  );
+}
+
+function isHostCreateCatalogItemResultMessage(
+  value: Record<string, unknown>,
+): value is HostCreateCatalogItemResultMessage {
+  if (value["type"] !== HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult) return false;
+  if (!isCatalogItemKind(value["kind"])) return false;
+  if (value["ok"] === true) return true;
+  if (value["ok"] !== false) return false;
+  return typeof value["error"] === "string";
+}
+
+function isWebviewCreateCatalogItemMessage(
+  value: Record<string, unknown>,
+): value is WebviewCreateCatalogItemMessage {
+  if (value["type"] !== WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem) return false;
+  if (typeof value["description"] !== "string") return false;
+  if (value["kind"] === "skill") {
+    return (
+      typeof value["skillName"] === "string" &&
+      isCreateCatalogItemInvocation(value["invocation"]) &&
+      hasOnlyKeys(value, ["type", "kind", "skillName", "invocation", "description"])
+    );
+  }
+  if (value["kind"] !== "rule") return false;
+  return (
+    typeof value["ruleName"] === "string" &&
+    typeof value["ruleFile"] === "string" &&
+    typeof value["newFileName"] === "string" &&
+    hasOnlyKeys(value, ["type", "kind", "ruleName", "ruleFile", "newFileName", "description"])
+  );
+}
+
 export function isHostToWebviewMessage(value: unknown): value is HostToWebviewMessage {
   if (!isRecord(value)) return false;
   if (value["type"] === HOST_TO_WEBVIEW_MESSAGE_TYPES.ready) return true;
@@ -250,6 +292,7 @@ export function isHostToWebviewMessage(value: unknown): value is HostToWebviewMe
   if (isHostLiveFeedMessage(value)) return true;
   if (isHostLaunchResultMessage(value)) return true;
   if (isHostSkillMessagesMessage(value)) return true;
+  if (isHostCreateCatalogItemResultMessage(value)) return true;
   return isHostWorkspaceFoldersMessage(value);
 }
 
@@ -265,5 +308,6 @@ export function isWebviewToHostMessage(value: unknown): value is WebviewToHostMe
   if (isWebviewOpenLiveActivationMessage(value)) return true;
   if (isWebviewLaunchSkillMessage(value)) return true;
   if (isWebviewSetSkillMessageMessage(value)) return true;
+  if (isWebviewCreateCatalogItemMessage(value)) return true;
   return isWebviewSelectWorkspaceFolderMessage(value);
 }

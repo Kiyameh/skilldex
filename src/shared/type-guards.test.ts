@@ -528,3 +528,92 @@ describe("launch skill and skill message messages", () => {
     );
   });
 });
+
+describe("create catalog item messages", () => {
+  it("accepts a skill create request", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+        kind: "skill",
+        skillName: "git-commit",
+        invocation: "auto",
+        description: "Crea commits",
+      }),
+    ).toBe(true);
+  });
+
+  it("accepts a rule create request", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+        kind: "rule",
+        ruleName: "Tone",
+        ruleFile: ".cursor/rules/core-rules.mdc",
+        newFileName: "",
+        description: "Ajusta el tono",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a create request without kind, with a bad invocation, or a rule without ruleFile", () => {
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+        skillName: "git-commit",
+        invocation: "auto",
+        description: "Crea commits",
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+        kind: "skill",
+        skillName: "git-commit",
+        invocation: "sometimes",
+        description: "Crea commits",
+      }),
+    ).toBe(false);
+    expect(
+      isWebviewToHostMessage({
+        type: WEBVIEW_TO_HOST_MESSAGE_TYPES.createCatalogItem,
+        kind: "rule",
+        ruleName: "Tone",
+        description: "Ajusta el tono",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts create results for success and failure", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+        ok: true,
+        kind: "skill",
+      }),
+    ).toBe(true);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+        ok: false,
+        kind: "rule",
+        error: "command not found",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a create result without kind or error", () => {
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+        ok: true,
+      }),
+    ).toBe(false);
+    expect(
+      isHostToWebviewMessage({
+        type: HOST_TO_WEBVIEW_MESSAGE_TYPES.createCatalogItemResult,
+        ok: false,
+        kind: "skill",
+      }),
+    ).toBe(false);
+  });
+});

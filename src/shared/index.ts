@@ -1,7 +1,11 @@
 export type { CatalogItem, CatalogItemKind, CatalogPayload } from "./catalog.js";
 export { CATALOG_ITEM_KINDS } from "./catalog.js";
 export type {
+  CreateCatalogItemInvocation,
   HostCatalogMessage,
+  HostCreateCatalogItemResultFailureMessage,
+  HostCreateCatalogItemResultMessage,
+  HostCreateCatalogItemResultSuccessMessage,
   HostLaunchResultFailureMessage,
   HostLaunchResultMessage,
   HostLaunchResultSuccessMessage,
@@ -21,6 +25,9 @@ export type {
   LiveFeedSnapshot,
   SkilldexSettings,
   WebviewCatalogRequestMessage,
+  WebviewCreateCatalogItemMessage,
+  WebviewCreateRuleMessage,
+  WebviewCreateSkillMessage,
   WebviewLaunchSkillMessage,
   WebviewOpenItemMessage,
   WebviewOpenLiveActivationMessage,
@@ -36,7 +43,9 @@ export type {
   WorkspaceFolderSnapshotEntry,
 } from "./messages.js";
 export {
+  CREATE_CATALOG_ITEM_INVOCATIONS,
   HOST_TO_WEBVIEW_MESSAGE_TYPES,
+  NEW_RULE_FILE_TOKEN,
   USER_GLOBAL_CATALOG_ORIGIN_ID,
   USER_GLOBAL_CATALOG_ORIGIN_NAME,
   WEBVIEW_TO_HOST_MESSAGE_TYPES,
