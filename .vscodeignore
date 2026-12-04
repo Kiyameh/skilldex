@@ -38,3 +38,4 @@ out/**/*.integration.test.js
 **/*.md
 !README.md
 !LICENSE
+!media/creation-wizards/**/*.md
