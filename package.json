@@ -52,7 +52,8 @@
         {
           "type": "webview",
           "id": "skilldex.dashboardView",
-          "name": "SkillDex"
+          "name": "SkillDex",
+          "icon": "media/skilldex-icon.svg"
         }
       ]
     },
