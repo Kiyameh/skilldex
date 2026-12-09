@@ -1,7 +1,7 @@
 # SkillDex
 
-<video src="./github/screenshot.mp4" poster="./github/screenshot.png" controls muted playsinline>
-  <a href="./github/screenshot.mp4"><img src="./github/screenshot.png" alt="SkillDex"></a>
+<video src="https://github.com/user-attachments/assets/b17ca8f3-c0c5-45a1-a68d-eeb84a24de09" poster="./github/screenshot.png" controls muted playsinline>
+  <a href="https://github.com/user-attachments/assets/b17ca8f3-c0c5-45a1-a68d-eeb84a24de09"><img src="./github/screenshot.png" alt="SkillDex"></a>
 </video>
 
 La extensión para Cursor para manejar **Rules** y **Skills** de IA.
