@@ -2,7 +2,7 @@
   "name": "skilldex",
   "displayName": "SkillDex",
   "description": "Panel para descubrir, activar y editar Rules y Skills locales bajo .cursor/ en Cursor",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "icon": "media/logo.png",
   "publisher": "andoni",
   "author": {
