@@ -1,6 +1,8 @@
 # SkillDex
 
-![image](./media/screenshot.png)
+<video src="./github/screenshot.mp4" poster="./github/screenshot.png" controls muted playsinline>
+  <a href="./github/screenshot.mp4"><img src="./github/screenshot.png" alt="SkillDex"></a>
+</video>
 
 La extensión para Cursor para manejar **Rules** y **Skills** de IA.
 
