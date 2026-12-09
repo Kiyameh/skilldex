@@ -1,4 +1,4 @@
-# Contexto necesario
+# Checklist de cobertura
 
 Checklist de cobertura de la entrevista: cada sección debe quedar resuelta de forma explícita (respuesta del usuario, parámetro de la fase 1, o hecho que tú hayas consultado). No es el árbol de diseño; el árbol lo construye el agente a partir de estas lagunas.
 
@@ -6,6 +6,7 @@ Checklist de cobertura de la entrevista: cada sección debe quedar resuelta de f
 
 ¿Qué problema resuelve esta skill?
 ¿Es necesaria una skill o se resuelve con otros recursos (pe. scripts, rules)?
+¿Existe otra skill que ya hace algo similar?
 
 ## Activacion, frontera y scope (¿Cuándo?)
 

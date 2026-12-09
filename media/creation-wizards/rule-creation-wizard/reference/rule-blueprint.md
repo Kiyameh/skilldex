@@ -48,7 +48,7 @@ Si constan, cópialos. No pidas confirmación ni variantes.
 
 ### Obligatorio vs omitir
 
-Cada fila de Cobertura: `resuelto` | `no_aplica` | `ungrillable` (mapa 1:1 con contexto-necesario).
+Cada fila de Cobertura: `resuelto` | `no_aplica` | `ungrillable` (mapa 1:1 con checklist-cobertura).
 
 | Marca         | Cuerpo del bloque                                                                    |
 | ------------- | ------------------------------------------------------------------------------------ |
@@ -64,7 +64,7 @@ Con `continuar`, bloques presentes: Identidad, Encaje, Activación, Contrato, Cu
 - `modo_aplicacion:` exactamente `always` \| `globs` \| `agent-requested` \| `manual`.
 - Disparo: **2** prompts que SÍ y **2** que NO, como los diría un usuario. Los usa la fase 4.
 - Caso habitual: **una tarea** + `prompt_usuario` exacto.
-- Ungrillable: `fase_3` (boceto) o `fase_4` (walkthrough / prueba real). Sin ítems: una fila `— | ninguno | — | —`.
+- Ungrillable: `fase_3` (boceto) o `fase_4` (prueba real). Sin ítems: una fila `— | ninguno | — | —`.
 
 ---
 

@@ -1,4 +1,4 @@
-# Contexto necesario
+# Checklist de cobertura
 
 Checklist de cobertura de la entrevista: cada sección debe quedar resuelta de forma explícita (respuesta del usuario, parámetro de la fase 1, o hecho que tú hayas consultado). No es el árbol de diseño; el árbol lo construye el agente a partir de estas lagunas.
 
@@ -6,10 +6,11 @@ Checklist de cobertura de la entrevista: cada sección debe quedar resuelta de f
 
 ¿Qué problema resuelve esta rule?
 ¿Es necesaria una rule o se resuelve mejor con una skill, un script u otro recurso?
+¿Existe otra rule que ya hace algo similar?
 
 ## Activacion, frontera y scope (¿Cuándo?)
 
-¿Modo de aplicación: always, globs, agent-requested o manual? (SkillDex no lo envía; la entrevista lo decide.)
+¿Modo de aplicación: always, globs, agent-requested o manual?
 ¿Globs, si el modo es globs?
 ¿Se debe activar solo bajo alguna circunstancia o tipo de archivo?
 
