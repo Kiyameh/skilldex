@@ -2,11 +2,12 @@
 
 Fuente de verdad de **formato** para la fase 3 de `skill-creation-wizard`. El lector es el agente que **genera archivos**. No reentrevista. No improvises frontmatter ni árbol.
 
-- El **blueprint** manda contenido, guardrails, HITL, `grado_de_libertad`, idioma del cuerpo, `ruta_destino` y recursos.
+- La **entrevista** manda contenido, guardrails, HITL, `grado_de_libertad`, idioma del cuerpo, `ruta_destino` y recursos.
 - Este documento manda forma, recorte y progressive disclosure.
-- Choque de formato → **este spec**. Choque de negocio → **blueprint**, escrito con el formato de aquí.
+- Choque de formato → **este spec**. Choque de negocio → **entrevista**, escrito con el formato de aquí.
+- El resumen de fase 2 es solo la puerta humana. **No** es la fuente de verdad para generar.
 
-`DEBE` = obligatorio. `DEBERÍA` = default salvo contradicción explícita del blueprint. `NO DEBE` = prohibido.
+`DEBE` = obligatorio. `DEBERÍA` = default salvo contradicción explícita de la entrevista. `NO DEBE` = prohibido.
 
 Target: Cursor Agent Skills + catálogo Skilldex. No uses convenciones de Copilot, Project Knowledge, `~/.agents/skills/` ni `skills-cursor`.
 
@@ -20,16 +21,16 @@ No preguntes ni recalcules:
 | ------------------- | --------------------------------------------------------------------- |
 | `nombre_skill`      | Id kebab-case = carpeta de la skill = `name`                          |
 | `modo_invocacion`   | `manual` \| `auto`                                                    |
-| `ruta_destino`      | Carpeta absoluta de la skill (blueprint)                              |
+| `ruta_destino`      | Carpeta absoluta de la skill (fase 1 / entrevista)                    |
 | `grado_de_libertad` | `rigido` \| `mixto` \| `descubrimiento`                               |
-| Idioma del cuerpo   | El del blueprint; default **español** si la entrevista fue en español |
+| Idioma del cuerpo   | El de la entrevista; default **español** si la entrevista fue en español |
 | Recursos acordados  | Qué hay (o no) en `references/`, `scripts/`, `assets/`                |
 
 ---
 
 ## 2. Ruta y archivo principal
 
-Usa `ruta_destino` del blueprint. No re-derives `scope`.
+Usa `ruta_destino` de la entrevista. No re-derives `scope`.
 
 - Archivo principal: `<ruta_destino>/SKILL.md`
 - `NO DEBE` escribir `<ruta_destino>/<nombre_skill>/SKILL.md`
@@ -44,7 +45,7 @@ Categoría (Skilldex): primer segmento de ruta bajo `skills/` cuando hay anidaci
 └── SKILL.md
 ```
 
-Con recursos **solo** si el blueprint los pide o §4 obliga a extraer:
+Con recursos **solo** si la entrevista los pide o §4 obliga a extraer:
 
 ```text
 <ruta_destino>/
@@ -106,11 +107,11 @@ Un solo campo. Valores exactos: `rigido` \| `mixto` \| `descubrimiento`.
 
 Todos: hard cap 500; umbral de extracción ~250.
 
-- `rigido`: `NO DEBE` dejar un paso fijado como “elige la mejor herramienta”. Fallo = el guardrail del blueprint como paso.
+- `rigido`: `NO DEBE` dejar un paso fijado como “elige la mejor herramienta”. Fallo = el guardrail de la entrevista como paso.
 - `mixto`: numerar solo lo no negociable. Selector explícito hacia references (“Si AWS, lee `references/aws.md`”).
 - `descubrimiento`: `NO DEBE` fingir un pipeline de N pasos obligatorios. El ejecutor no carga todo `references/` de golpe.
 
-HITL del blueprint: paso/principio explícito. Parar y preguntar. No “puedes preguntar si quieres”.
+HITL de la entrevista: paso/principio explícito. Parar y preguntar. No “puedes preguntar si quieres”.
 
 ---
 
@@ -123,9 +124,9 @@ YAML entre `---` al inicio. `metadata.*` = **strings** (versión entre comillas)
 | `name`                     | `DEBE` = `nombre_skill` = carpeta padre. Solo `[a-z0-9-]`. 1–64. Sin `--`. Sin guion al borde.                                                                                                                                                                                         |
 | `description`              | `DEBE`. §6. ≤ 1024 caracteres del valor.                                                                                                                                                                                                                                               |
 | `disable-model-invocation` | `manual` → `DEBE` `true`. `auto` → `DEBE` **omitir** la clave (no escribir `false`).                                                                                                                                                                                                   |
-| `paths`                    | Solo si el blueprint acota por archivos **y** se usa el campo Cursor. Lista YAML de globs o string con comas. `NO DEBE` usar `globs`. Skilldex **no** cataloga `paths` ni `globs` en skills (los `globs` del panel son de **rules**). La acotación `DEBE` ir también en `description`. |
-| `metadata.version`         | `DEBE` string. Nuevas: `"1.0.0"` salvo otra versión en el blueprint.                                                                                                                                                                                                                   |
-| `metadata.domain`          | `NO DEBE` exigirlo. Skilldex **no** lo cataloga. Solo si el blueprint lo pide o el proyecto ya usa esa convención.                                                                                                                                                                     |
+| `paths`                    | Solo si la entrevista acota por archivos **y** se usa el campo Cursor. Lista YAML de globs o string con comas. `NO DEBE` usar `globs`. Skilldex **no** cataloga `paths` ni `globs` en skills (los `globs` del panel son de **rules**). La acotación `DEBE` ir también en `description`. |
+| `metadata.version`         | `DEBE` string. Nuevas: `"1.0.0"` salvo otra versión en la entrevista.                                                                                                                                                                                                                  |
+| `metadata.domain`          | `NO DEBE` exigirlo. Skilldex **no** lo cataloga. Solo si la entrevista lo pide o el proyecto ya usa esa convención.                                                                                                                                                                    |
 
 `NO DEBE` escribir: `enabled`, `version` en la raíz, `category`, `globs`. No inventes `license`, `compatibility`, `allowed-tools`, `icon` ni `color`.
 
@@ -179,7 +180,7 @@ Orden si aplican — no rellenes secciones vacías:
 2. Contrato I/O corto (si no es obvio)
 3. Flujo según `grado_de_libertad`
 4. Cuándo leer/ejecutar `references/` y `scripts/`
-5. Guardrails concretos del blueprint
+5. Guardrails concretos de la entrevista
 6. Falta de información / fallo de un paso
 7. Plantilla de salida si `rigido` o `mixto` lo exige
 
@@ -198,7 +199,7 @@ Snippets en el cuerpo: solo lo que deba seguirse al pie. Scripts reales → `scr
 | Superficie                                      | Idioma                                 |
 | ----------------------------------------------- | -------------------------------------- |
 | Carpetas, archivos, `name`, claves YAML, código | Inglés                                 |
-| `description` y cuerpos markdown                | Idioma del blueprint (default español) |
+| `description` y cuerpos markdown                | Idioma de la entrevista (default español) |
 | Mensajes al usuario que la skill mande emitir   | Idioma del cuerpo                      |
 
 ---
@@ -207,7 +208,7 @@ Snippets en el cuerpo: solo lo que deba seguirse al pie. Scripts reales → `scr
 
 Quita la frase si el ejecutor no falla sin ella, si es conocimiento general, si es una rama → `references/`, o si es determinista → `scripts/`.
 
-`NO DEBE`: `TODO` / `TBD` / `[insertar]` / “pendiente”; comentarios de qué hace el código; tutoriales genéricos; “Esta skill está diseñada para…”; emojis salvo UI fijada en el blueprint.
+`NO DEBE`: `TODO` / `TBD` / `[insertar]` / “pendiente”; comentarios de qué hace el código; tutoriales genéricos; “Esta skill está diseñada para…”; emojis salvo UI fijada en la entrevista.
 
 ---
 
@@ -241,9 +242,9 @@ Cualquier **NO** se corrige antes del boceto. N/A si no aplica.
 - [ ] `metadata.version` es string; no hay `version` ni `enabled` ni `category` ni `globs` en YAML
 - [ ] Líneas de `SKILL.md` < 500; si había > ~250, hay extracción a `references/`
 - [ ] `rigido` ⇒ pasos numerados en el crítico; `descubrimiento` ⇒ no hay receta única de N pasos obligatorios
-- [ ] Recursos del blueprint existen y se enlazan desde `SKILL.md` a un nivel, con condición de uso
+- [ ] Recursos de la entrevista existen y se enlazan desde `SKILL.md` a un nivel, con condición de uso
 - [ ] No hay carpetas opcionales vacías ni placeholders
-- [ ] Código/nombres de archivo en inglés; cuerpo en el idioma del blueprint
-- [ ] Guardrails, HITL e I/O del blueprint están en el cuerpo o en un reference enlazado
+- [ ] Código/nombres de archivo en inglés; cuerpo en el idioma de la entrevista
+- [ ] Guardrails, HITL e I/O de la entrevista están en el cuerpo o en un reference enlazado
 
 Genera frontmatter + cuerpo + recursos en un paso; corre esta lista; presenta el boceto (nombre, ruta de `SKILL.md`, líneas). La fase 4 no es este spec.

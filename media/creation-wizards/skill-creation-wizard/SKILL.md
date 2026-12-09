@@ -8,7 +8,7 @@ description: >
   de skills.
 disable-model-invocation: true
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 Lee las reglas. Luego ejecuta las fases en orden estricto.
@@ -89,14 +89,14 @@ Trabaja el árbol por **rondas** según la técnica **grill-me**. Cada frontera 
 
 Cierra el bucle cuando la frontera de decisiones esté vacía y la checklist cubierta.
 
-Genera un resumen siguiendo [Skill blueprint](./reference/skill-blueprint.md).
+Genera un resumen práctico siguiendo [Skill resumen](./reference/skill-resumen.md). El hilo de la entrevista es el contrato de generación; el resumen no lo sustituye.
 
 🚪 PUERTA: Devuelve al usuario el interior de `<mensaje_chat>`. Después **termina el turno** y espera confirmación para seguir.
 
 <mensaje_chat>
 🪄 **Entrevista completada** 🪄
 
-[Texto del Skill blueprint]
+[Texto del Skill resumen]
 
 ✅ Datos iniciales
 ✅ Entrevista _grill-me_
